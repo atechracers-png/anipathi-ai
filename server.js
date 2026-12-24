@@ -1,0 +1,1343 @@
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+
+const PORT = Number(process.env.PORT || 3000);
+const HOST = process.env.HOST || "0.0.0.0";
+const MODEL = process.env.AI_MODEL || process.env.ANIPATHI_MODEL || process.env.BLITZ_MODEL || "qwen";
+const LLAMA_URL = process.env.LLAMA_URL || "http://127.0.0.1:8080";
+const CLOUD_AI_ENDPOINT = String(process.env.AI_ENDPOINT || "").trim();
+const CLOUD_AI_API_KEY = String(process.env.AI_API_KEY || "").trim();
+const ALLOWED_ORIGINS = new Set(
+  String(
+    process.env.ALLOWED_ORIGINS ||
+      "https://blitz-ai-6aa17.web.app,https://blitz-ai-6aa17.firebaseapp.com,http://localhost:3000,http://127.0.0.1:3000"
+  )
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+);
+
+const ROOT = __dirname;
+const PUBLIC = path.join(ROOT, "public");
+const DATA_DIR = path.join(ROOT, "data");
+const DB_FILE = path.join(DATA_DIR, "blitz.json");
+
+// Ephemeral (guest) sessions stay strictly in memory and are never written to disk
+const ephemeralSessions = new Map();
+
+fs.mkdirSync(DATA_DIR, { recursive: true });
+
+if (!fs.existsSync(DB_FILE)) {
+  fs.writeFileSync(
+    DB_FILE,
+    JSON.stringify(
+      {
+        conversations: [],
+        memories: [],
+        settings: {
+          language: "auto",
+          autoMemory: true
+        }
+      },
+      null,
+      2
+    )
+  );
+}
+
+// --------------------------------------------------
+// DATABASE (SIGNED-IN PERSISTENT STORAGE ONLY)
+// --------------------------------------------------
+
+function readDB() {
+  try {
+    const db = JSON.parse(fs.readFileSync(DB_FILE, "utf8"));
+    db.conversations ||= [];
+    db.memories ||= [];
+    db.settings ||= {
+      language: "auto",
+      autoMemory: true
+    };
+    return db;
+  } catch (error) {
+    console.error("Database read error:", error.message);
+    return {
+      conversations: [],
+      memories: [],
+      settings: {
+        language: "auto",
+        autoMemory: true
+      }
+    };
+  }
+}
+
+function writeDB(db) {
+  const temp = DB_FILE + ".tmp";
+  fs.writeFileSync(temp, JSON.stringify(db, null, 2));
+  fs.renameSync(temp, DB_FILE);
+}
+
+function makeId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
+}
+
+function getConversation(db, id) {
+  return db.conversations.find((item) => item.id === id);
+}
+
+// --------------------------------------------------
+// HTTP HELPERS
+// --------------------------------------------------
+
+function getCorsHeaders(req) {
+  const origin = req?.headers?.origin || "";
+  if (!origin) return {};
+  if (ALLOWED_ORIGINS.has(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
+    return {
+      "Access-Control-Allow-Origin": origin,
+      "Access-Control-Allow-Methods": "GET,POST,PATCH,DELETE,OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type,Authorization",
+      "Vary": "Origin"
+    };
+  }
+  return {};
+}
+
+function send(res, status, data, type = "application/json", req = null) {
+  if (res.headersSent || res.destroyed) return;
+
+  res.writeHead(status, {
+    "Content-Type": type,
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    ...getCorsHeaders(req)
+  });
+
+  res.end(type === "application/json" ? JSON.stringify(data) : data);
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let raw = "";
+
+    req.on("data", (chunk) => {
+      raw += chunk;
+      if (raw.length > 20_000_000) {
+        reject(new Error("Request is too large (max 20 MB)."));
+        req.destroy();
+      }
+    });
+
+    req.on("end", () => {
+      try {
+        resolve(JSON.parse(raw || "{}"));
+      } catch {
+        reject(new Error("Invalid JSON request."));
+      }
+    });
+
+    req.on("error", reject);
+  });
+}
+
+// --------------------------------------------------
+// WEB SEARCH HELPER (FAST, CACHED, NO-KEY PUBLIC APIS)
+// --------------------------------------------------
+
+const searchCache = new Map();
+const SEARCH_CACHE_TTL_MS = 5 * 60 * 1000;
+
+async function performWebSearch(query) {
+  const cleanQuery = String(query || "").trim().slice(0, 220);
+  if (!cleanQuery) return [];
+
+  const cacheKey = cleanQuery.toLowerCase();
+  const cached = searchCache.get(cacheKey);
+  if (cached && Date.now() - cached.ts < SEARCH_CACHE_TTL_MS) {
+    return cached.results;
+  }
+
+  const results = [];
+  const seenUrls = new Set();
+
+  function addResult(title, url, snippet) {
+    if (!url || seenUrls.has(url) || results.length >= 3) return;
+    seenUrls.add(url);
+    results.push({
+      title: String(title || url).trim(),
+      url: String(url).trim(),
+      snippet: String(snippet || "").trim().slice(0, 240)
+    });
+  }
+
+  const wikiTask = (async () => {
+    try {
+      const apiUrl =
+        "https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrlimit=3&prop=extracts&exintro=1&explaintext=1&exchars=180&format=json&gsrsearch=" +
+        encodeURIComponent(cleanQuery);
+      const res = await fetch(apiUrl, {
+        headers: { "User-Agent": "Anipathi/1.0" },
+        signal: AbortSignal.timeout(1800)
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const pages = Object.values(data?.query?.pages || {}).sort(
+        (a, b) => (a.index || 0) - (b.index || 0)
+      );
+      for (const page of pages) {
+        const title = String(page.title || "").trim();
+        const snippet = String(page.extract || "").replace(/\s+/g, " ").trim();
+        if (!title || !snippet) continue;
+        const url = `https://en.wikipedia.org/wiki/${encodeURIComponent(
+          title.replace(/ /g, "_")
+        )}`;
+        addResult(title, url, snippet);
+      }
+    } catch {
+      // Ignore network errors cleanly
+    }
+  })();
+
+  const ddgTask = (async () => {
+    try {
+      const apiUrl =
+        "https://api.duckduckgo.com/?q=" +
+        encodeURIComponent(cleanQuery) +
+        "&format=json&no_html=1&skip_disambig=1";
+      const res = await fetch(apiUrl, {
+        headers: { "User-Agent": "Anipathi/1.0" },
+        signal: AbortSignal.timeout(1800)
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data?.AbstractText && data?.AbstractURL) {
+        addResult(data.Heading || cleanQuery, data.AbstractURL, data.AbstractText);
+      }
+      for (const topic of data?.RelatedTopics || []) {
+        if (topic?.FirstURL && topic?.Text) {
+          addResult(topic.Text.split(" - ")[0], topic.FirstURL, topic.Text);
+        }
+        if (results.length >= 3) break;
+      }
+    } catch {
+      // Ignore network errors cleanly
+    }
+  })();
+
+  // Return fast: as soon as the first provider returns >=2 hits, give the other max 150ms
+  await Promise.race([
+    Promise.all([ddgTask, wikiTask]),
+    (async () => {
+      await Promise.race([wikiTask, ddgTask]);
+      if (results.length >= 2) {
+        await new Promise((r) => setTimeout(r, 150));
+      } else {
+        await Promise.all([ddgTask, wikiTask]);
+      }
+    })()
+  ]);
+
+  const finalResults = results.slice(0, 3);
+  if (finalResults.length > 0) {
+    searchCache.set(cacheKey, { ts: Date.now(), results: finalResults });
+    if (searchCache.size > 100) {
+      const oldestKey = searchCache.keys().next().value;
+      searchCache.delete(oldestKey);
+    }
+  }
+  return finalResults;
+}
+
+// --------------------------------------------------
+// ANIPATHI 1.0 STREAMING CHAT PROXY (TEXT + IMAGES)
+// --------------------------------------------------
+
+function resolveEndpointUrl(rawEndpoint) {
+  const fallback = `${LLAMA_URL.replace(/\/+$/, "")}/v1/chat/completions`;
+  const candidate = String(rawEndpoint || "").trim() || fallback;
+  let parsed;
+  try {
+    parsed = new URL(candidate);
+  } catch {
+    throw new Error("Invalid endpoint URL in Settings.");
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new Error("Endpoint URL must start with http:// or https://");
+  }
+  return parsed.toString();
+}
+
+function getOriginUrl(urlString) {
+  try {
+    return new URL(urlString).origin;
+  } catch {
+    return "";
+  }
+}
+
+async function fetchModelsFromOrigin(origin) {
+  if (!origin) return [];
+  try {
+    const res = await fetch(`${origin}/v1/models`, {
+      signal: AbortSignal.timeout(2500)
+    });
+    if (res.ok) {
+      const data = await res.json();
+      return (data?.data || []).map((m) => String(m?.id || "")).filter(Boolean);
+    }
+  } catch {
+    // Fall through
+  }
+  try {
+    const res = await fetch(`${origin}/api/tags`, {
+      signal: AbortSignal.timeout(2500)
+    });
+    if (res.ok) {
+      const data = await res.json();
+      return (data?.models || []).map((m) => String(m?.name || "")).filter(Boolean);
+    }
+  } catch {
+    // Ignore unreachable server
+  }
+  return [];
+}
+
+function pickBestQwenModel(models, requested) {
+  const req = String(requested || "").trim();
+  if (req && req.toLowerCase() !== "qwen" && req.toLowerCase() !== "auto") {
+    return req;
+  }
+  if (!models.length) return req || MODEL || "qwen";
+  const lower = (s) => s.toLowerCase();
+  return (
+    models.find((m) => lower(m).includes("qwen3.5")) ||
+    models.find((m) => lower(m).includes("qwen3")) ||
+    models.find((m) => lower(m).includes("qwen")) ||
+    models[0]
+  );
+}
+
+const targetCache = new Map();
+const TARGET_CACHE_TTL_MS = 60 * 1000;
+
+async function probeEndpoint(rawEndpoint) {
+  const candidate = resolveEndpointUrl(rawEndpoint);
+  const origin = getOriginUrl(candidate);
+  let available = false;
+  let models = [];
+
+  if (origin.includes(":11434")) {
+    try {
+      const res = await fetch(`${origin}/api/tags`, { signal: AbortSignal.timeout(900) });
+      if (res.ok) {
+        const data = await res.json();
+        models = (data?.models || []).map((m) => String(m?.name || "")).filter(Boolean);
+        available = true;
+      }
+    } catch {
+      // Not reachable
+    }
+  } else {
+    const [healthOk, fetchedModels] = await Promise.all([
+      fetch(`${origin}/health`, { signal: AbortSignal.timeout(700) })
+        .then((r) => r.ok)
+        .catch(() => false),
+      fetchModelsFromOrigin(origin)
+    ]);
+    models = fetchedModels;
+    available = healthOk || models.length > 0;
+  }
+
+  return {
+    available,
+    endpoint: candidate,
+    origin,
+    models,
+    selectedModel: pickBestQwenModel(models, MODEL)
+  };
+}
+
+async function resolveActiveTarget(rawEndpoint, requestedModel) {
+  const primaryUrl = resolveEndpointUrl(rawEndpoint);
+  const cacheKey = `${primaryUrl}|${String(requestedModel || "")}`;
+  const cached = targetCache.get(cacheKey);
+  if (cached && Date.now() - cached.ts < TARGET_CACHE_TTL_MS) {
+    return cached.value;
+  }
+
+  const isDefaultLocal8080 =
+    primaryUrl.startsWith("http://127.0.0.1:8080/") ||
+    primaryUrl.startsWith("http://localhost:8080/");
+  const primaryProbe = await probeEndpoint(primaryUrl);
+
+  let resolved;
+  if (primaryProbe.available) {
+    resolved = {
+      targetUrl: primaryUrl,
+      model: pickBestQwenModel(primaryProbe.models, requestedModel),
+      models: primaryProbe.models
+    };
+  } else if (isDefaultLocal8080) {
+    const ollamaUrl = "http://127.0.0.1:11434/v1/chat/completions";
+    const ollamaProbe = await probeEndpoint(ollamaUrl);
+    if (ollamaProbe.available) {
+      resolved = {
+        targetUrl: ollamaUrl,
+        model: pickBestQwenModel(ollamaProbe.models, requestedModel),
+        models: ollamaProbe.models
+      };
+    }
+  }
+
+  if (resolved) {
+    targetCache.set(cacheKey, { ts: Date.now(), value: resolved });
+    return resolved;
+  }
+
+  return {
+    targetUrl: primaryUrl,
+    model: pickBestQwenModel([], requestedModel),
+    models: []
+  };
+}
+
+function toOllamaMessages(openAiMessages) {
+  return (openAiMessages || []).map((msg) => {
+    if (typeof msg.content === "string") {
+      return { role: msg.role, content: msg.content };
+    }
+    if (Array.isArray(msg.content)) {
+      const textParts = [];
+      const images = [];
+      for (const part of msg.content) {
+        if (part?.type === "text" && part.text) textParts.push(part.text);
+        if (part?.type === "image_url" && part.image_url?.url) {
+          const url = String(part.image_url.url);
+          const b64Idx = url.indexOf("base64,");
+          images.push(b64Idx >= 0 ? url.slice(b64Idx + 7) : url);
+        }
+      }
+      const out = { role: msg.role, content: textParts.join("\n") };
+      if (images.length > 0) out.images = images;
+      return out;
+    }
+    return { role: msg.role, content: String(msg.content || "") };
+  });
+}
+
+async function streamOllamaNative(req, res, targetUrl, selectedModel, body, controller, getDisconnected) {
+  const origin = getOriginUrl(targetUrl);
+  const wantsStream = body.stream !== false;
+  const payload = {
+    model: selectedModel,
+    messages: toOllamaMessages(body.messages),
+    stream: wantsStream,
+    think: Boolean(body.enableThinking),
+    keep_alive: "15m",
+    options: {
+      temperature: typeof body.temperature === "number" ? body.temperature : 0.65
+    }
+  };
+
+  let upstream = await fetch(`${origin}/api/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    signal: controller.signal
+  });
+
+  // Older Ollama versions reject `think` field — retry without it cleanly
+  if (upstream.status === 400) {
+    delete payload.think;
+    upstream = await fetch(`${origin}/api/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: controller.signal
+    });
+  }
+
+  if (!upstream.ok) {
+    const errText = await upstream.text().catch(() => "");
+    return send(res, upstream.status, {
+      error: `Ollama returned HTTP ${upstream.status}. ${errText.slice(0, 200)}`
+    });
+  }
+
+  if (!wantsStream) {
+    const data = await upstream.json();
+    return send(res, 200, {
+      choices: [
+        {
+          message: {
+            role: "assistant",
+            content: data?.message?.content || "",
+            reasoning_content: data?.message?.thinking || ""
+          }
+        }
+      ]
+    });
+  }
+
+  res.writeHead(200, {
+    "Content-Type": "text/event-stream; charset=utf-8",
+    "Cache-Control": "no-cache, no-transform",
+    "Connection": "keep-alive",
+    "X-Accel-Buffering": "no"
+  });
+
+  const reader = upstream.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done || getDisconnected() || res.destroyed) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() || "";
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        try {
+          const parsed = JSON.parse(trimmed);
+          const delta = {};
+          if (parsed?.message?.thinking) delta.reasoning_content = parsed.message.thinking;
+          if (parsed?.message?.content) delta.content = parsed.message.content;
+          if (delta.content || delta.reasoning_content) {
+            res.write(`data: ${JSON.stringify({ choices: [{ delta }] })}\n\n`);
+          }
+          if (parsed.done) {
+            res.write("data: [DONE]\n\n");
+          }
+        } catch {
+          // Skip partial JSON line
+        }
+      }
+    }
+  } finally {
+    reader.releaseLock();
+    if (!res.writableEnded && !res.destroyed) {
+      res.write("data: [DONE]\n\n");
+      res.end();
+    }
+  }
+}
+
+async function handleAnipathiChat(req, res, body) {
+  let targetUrl;
+  let selectedModel;
+  let cacheKey = "";
+
+  // If server-side Cloud AI env vars are set (Render deployment), use them securely
+  if (CLOUD_AI_ENDPOINT) {
+    try {
+      targetUrl = resolveEndpointUrl(CLOUD_AI_ENDPOINT);
+      selectedModel = String(process.env.AI_MODEL || MODEL || "qwen");
+    } catch (err) {
+      return send(res, 400, { error: err.message });
+    }
+  } else {
+    try {
+      cacheKey = `${resolveEndpointUrl(body.endpoint)}|${String(body.model || "")}`;
+      const resolved = await resolveActiveTarget(body.endpoint, body.model);
+      targetUrl = resolved.targetUrl;
+      selectedModel = resolved.model;
+    } catch (err) {
+      return send(res, 400, { error: err.message });
+    }
+  }
+
+  const controller = new AbortController();
+  let clientDisconnected = false;
+  res.on("close", () => {
+    if (!res.writableEnded) {
+      clientDisconnected = true;
+      controller.abort();
+    }
+  });
+
+  // Use native Ollama /api/chat for instant keep_alive + reliable `think: false` speed boost!
+  const isLocalOllama =
+    targetUrl.startsWith("http://127.0.0.1:11434/") ||
+    targetUrl.startsWith("http://localhost:11434/");
+  if (isLocalOllama) {
+    try {
+      return await streamOllamaNative(
+        req,
+        res,
+        targetUrl,
+        selectedModel,
+        body,
+        controller,
+        () => clientDisconnected
+      );
+    } catch (error) {
+      targetCache.delete(cacheKey);
+      if (clientDisconnected || error.name === "AbortError") return;
+      return send(res, 503, {
+        error: "Could not connect to Ollama (port 11434). Make sure Ollama is running with your Qwen 3.5 model.",
+        details: error.message
+      });
+    }
+  }
+
+  const wantsStream = body.stream !== false;
+  const apiKey = CLOUD_AI_ENDPOINT
+    ? CLOUD_AI_API_KEY
+    : String(body.apiKey || "").trim();
+  const headers = { "Content-Type": "application/json" };
+  if (apiKey) {
+    headers["Authorization"] = `Bearer ${apiKey}`;
+  }
+
+  const payload = {
+    model: selectedModel,
+    messages: body.messages,
+    stream: wantsStream,
+    temperature: typeof body.temperature === "number" ? body.temperature : 0.65
+  };
+
+  // Fast non-thinking mode for local llama-server (port 8080)
+  const isLocalLlama =
+    targetUrl.startsWith("http://127.0.0.1:8080/") ||
+    targetUrl.startsWith("http://localhost:8080/");
+  if (isLocalLlama && typeof body.enableThinking === "boolean") {
+    payload.chat_template_kwargs = { enable_thinking: body.enableThinking };
+  }
+
+  try {
+    let upstream = await fetch(targetUrl, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+      signal: controller.signal
+    });
+
+    // If a local server version rejects thinking toggle params, retry cleanly without them
+    if (
+      upstream.status === 400 &&
+      (payload.chat_template_kwargs !== undefined || payload.reasoning_effort !== undefined)
+    ) {
+      delete payload.chat_template_kwargs;
+      delete payload.reasoning_effort;
+      upstream = await fetch(targetUrl, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload),
+        signal: controller.signal
+      });
+    }
+
+    if (!upstream.ok) {
+      const errText = await upstream.text().catch(() => "");
+      let message = `Model server returned HTTP ${upstream.status}.`;
+      try {
+        const parsedErr = JSON.parse(errText);
+        message = parsedErr?.error?.message || parsedErr?.error || message;
+      } catch {
+        if (errText.trim()) message = `${message} ${errText.slice(0, 240)}`;
+      }
+      return send(res, upstream.status, { error: message });
+    }
+
+    if (wantsStream && upstream.body) {
+      res.writeHead(200, {
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "no-cache, no-transform",
+        "Connection": "keep-alive",
+        "X-Accel-Buffering": "no",
+        ...getCorsHeaders(req)
+      });
+
+      const reader = upstream.body.getReader();
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done || clientDisconnected || res.destroyed) break;
+          res.write(Buffer.from(value));
+        }
+      } finally {
+        reader.releaseLock();
+        if (!res.writableEnded && !res.destroyed) res.end();
+      }
+      return;
+    }
+
+    const data = await upstream.json();
+    return send(res, 200, data);
+  } catch (error) {
+    if (clientDisconnected || error.name === "AbortError") return;
+    console.error("Anipathi chat error:", error.message);
+    return send(res, 503, {
+      error:
+        "Anipathi 1.0 could not connect to Ollama (port 11434) or llama-server (port 8080). Open Ollama (with your Qwen 3.5 model) or start llama-server, then try again.",
+      details: error.message
+    });
+  }
+}
+
+// --------------------------------------------------
+// PERSONALIZATION SYSTEM (LEGACY ROUTE SUPPORT)
+// --------------------------------------------------
+
+function buildBlitzSystemPrompt(body = {}, memories = []) {
+  const preferences = body.preferences || {};
+  const styleInstructions = String(preferences.personalizationPrompt || "").trim();
+  const customInstructions = String(body.customInstructions || "").trim();
+  const memoryEnabled = body.memoryEnabled !== false && !body.ephemeral;
+
+  const memoryText =
+    memoryEnabled && memories.length
+      ? memories.map((memory) => "- " + memory.note).join("\n")
+      : "No saved memories should be used.";
+
+  const tuningLines = [];
+  if (preferences.replyVoice) tuningLines.push(`Reply voice: ${preferences.replyVoice}`);
+  if (preferences.warmth) tuningLines.push(`Warmth: ${preferences.warmth}`);
+  if (preferences.enthusiasm) tuningLines.push(`Enthusiasm: ${preferences.enthusiasm}`);
+  if (preferences.emoji) tuningLines.push(`Emoji: ${preferences.emoji}`);
+  if (preferences.visualAnswers) tuningLines.push(`Visual answers: ${preferences.visualAnswers}`);
+  if (preferences.headersLists) tuningLines.push(`Headers and lists: ${preferences.headersLists}`);
+  if (preferences.answerDepth) tuningLines.push(`Answer depth: ${preferences.answerDepth}`);
+
+  return `
+You are BLITZ, a personal AI assistant created by Atech Racers Team Members Anant and Mayank.
+
+IDENTITY:
+Your name is BLITZ.
+Never introduce yourself as Qwen or Alibaba.
+Qwen is only the local language model powering you.
+
+GENERAL BEHAVIOUR:
+Be accurate, clear, respectful, and useful.
+Answer the user's actual question.
+Match the user's language unless a language preference overrides it.
+Understand user intent clearly even when there are minor typos.
+Do not repeat words unintentionally.
+Do not invent facts, sources, actions, or capabilities.
+
+CODE FORMATTING:
+Only produce fenced code blocks when the user explicitly requests programming code, markup, SQL, JSON, scripts, or terminal commands.
+When code is requested, provide complete, usable code with the matching language tag.
+Never wrap normal prose, paragraphs, grammar examples, or bold words inside code blocks.
+
+REPLY TUNING:
+${tuningLines.join("\n") || "Default"}
+
+PERSONALIZATION INSTRUCTIONS:
+${styleInstructions || "Use a balanced, clear, helpful response style."}
+
+CUSTOM USER INSTRUCTIONS:
+${customInstructions || "No additional custom instructions."}
+
+MEMORY:
+${memoryText}
+
+MEMORY CONTROL:
+${
+  memoryEnabled
+    ? "Use relevant saved memories when they help answer the user."
+    : "Do not use saved memories in your response."
+}
+`.trim();
+}
+
+// --------------------------------------------------
+// MEMORY SYSTEM
+// --------------------------------------------------
+
+function relevantMemories(memories, query) {
+  const words = new Set(
+    query.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || []
+  );
+
+  return memories
+    .map((memory) => {
+      const tokens =
+        String(memory.note || "")
+          .toLowerCase()
+          .match(/[\p{L}\p{N}]{3,}/gu) || [];
+
+      return {
+        memory,
+        score: tokens.reduce(
+          (total, word) => total + (words.has(word) ? 1 : 0),
+          0
+        )
+      };
+    })
+    .filter((item) => item.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 10)
+    .map((item) => item.memory);
+}
+
+function memoryCommand(message) {
+  const match = message.match(
+    /^\s*(?:remember|please remember|save to memory)\s*[:,-]?\s*(.+)$/i
+  );
+  return match ? match[1].trim() : null;
+}
+
+async function extractMemories(userText, assistantText, conversationId) {
+  const db = readDB();
+  if (db.settings.autoMemory === false) return;
+
+  const prompt = `
+Extract useful long-term facts from this conversation.
+
+Only include:
+- Stable preferences
+- Ongoing projects
+- Long-term goals
+- Useful technical setup
+
+Do not save temporary details, guesses, passwords, tokens, or sensitive information.
+
+Return ONLY JSON in this format:
+{"memories":[{"note":"one concise factual sentence"}]}
+
+USER: ${userText.slice(0, 2000)}
+ASSISTANT: ${assistantText.slice(0, 1200)}
+`;
+
+  try {
+    const raw = await llamaChat(
+      [
+        {
+          role: "system",
+          content: "You extract useful long-term memories. Return valid JSON only."
+        },
+        {
+          role: "user",
+          content: prompt
+        }
+      ],
+      AbortSignal.timeout(60000)
+    );
+
+    const match = raw.match(/\{[\s\S]*\}/);
+    if (!match) return;
+
+    const parsed = JSON.parse(match[0]);
+    const latest = readDB();
+    if (latest.settings.autoMemory === false) return;
+
+    for (const item of parsed.memories || []) {
+      const note = String(item.note || "").trim().replace(/\s+/g, " ");
+      if (note.length < 12 || note.length > 350) continue;
+
+      const duplicate = latest.memories.some(
+        (memory) => memory.note.toLowerCase() === note.toLowerCase()
+      );
+
+      if (!duplicate) {
+        latest.memories.unshift({
+          id: makeId(),
+          note,
+          createdAt: new Date().toISOString(),
+          source: conversationId,
+          automatic: true
+        });
+      }
+    }
+
+    latest.memories = latest.memories.slice(0, 300);
+    writeDB(latest);
+  } catch (error) {
+    console.error("Memory extraction skipped:", error.message);
+  }
+}
+
+// --------------------------------------------------
+// LLAMA-SERVER (LOCAL GGUF ENGINE)
+// --------------------------------------------------
+
+async function llamaChat(messages, signal) {
+  const response = await fetch(`${LLAMA_URL}/v1/chat/completions`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      model: MODEL,
+      stream: false,
+      messages,
+      temperature: 0.65
+    }),
+    signal
+  });
+
+  if (!response.ok) {
+    throw new Error(`llama-server returned HTTP ${response.status}.`);
+  }
+
+  const result = await response.json();
+  const answer = result.choices?.[0]?.message?.content?.trim();
+
+  if (!answer) {
+    throw new Error("The model returned an empty response.");
+  }
+
+  return answer;
+}
+
+async function llamaStatus() {
+  try {
+    const response = await fetch(`${LLAMA_URL}/health`, {
+      signal: AbortSignal.timeout(2500)
+    });
+
+    if (response.ok) {
+      return { available: true };
+    }
+
+    const modelsRes = await fetch(`${LLAMA_URL}/v1/models`, {
+      signal: AbortSignal.timeout(2500)
+    });
+    return { available: modelsRes.ok };
+  } catch {
+    return { available: false };
+  }
+}
+
+// --------------------------------------------------
+// API ROUTES
+// --------------------------------------------------
+
+async function handle(req, res) {
+  const url = new URL(req.url, "http://localhost");
+  const pathname = decodeURIComponent(url.pathname);
+
+  if (req.method === "OPTIONS") {
+    res.writeHead(204, getCorsHeaders(req));
+    return res.end();
+  }
+
+  if (req.method === "GET" && (pathname === "/api/health" || pathname === "/api/status")) {
+    if (CLOUD_AI_ENDPOINT) {
+      return send(res, 200, {
+        ok: true,
+        modelAvailable: true,
+        selectedModel: process.env.AI_MODEL || MODEL,
+        activeEndpoint: "cloud"
+      });
+    }
+    const requestedEndpoint = url.searchParams.get("endpoint") || `${LLAMA_URL.replace(/\/+$/, "")}/v1/chat/completions`;
+    let status;
+    try {
+      const primary = await probeEndpoint(requestedEndpoint);
+      if (primary.available) {
+        status = primary;
+      } else if (
+        primary.endpoint.startsWith("http://127.0.0.1:8080/") ||
+        primary.endpoint.startsWith("http://localhost:8080/")
+      ) {
+        const ollama = await probeEndpoint("http://127.0.0.1:11434/v1/chat/completions");
+        status = ollama.available ? ollama : primary;
+      } else {
+        status = primary;
+      }
+    } catch {
+      status = { available: false, endpoint: requestedEndpoint, models: [], selectedModel: MODEL };
+    }
+    return send(res, 200, {
+      ok: true,
+      modelAvailable: status.available,
+      selectedModel: status.selectedModel || MODEL,
+      activeEndpoint: status.endpoint,
+      models: status.models || []
+    });
+  }
+
+  if (req.method === "POST" && pathname === "/api/search") {
+    const body = await readBody(req);
+    const query = String(body.query || "").trim();
+    if (!query) {
+      return send(res, 400, { error: "Search query is empty." });
+    }
+    const results = await performWebSearch(query);
+    return send(res, 200, { query, results });
+  }
+
+  if (req.method === "GET" && pathname === "/api/conversations") {
+    const db = readDB();
+    return send(
+      res,
+      200,
+      db.conversations.map((item) => ({
+        id: item.id,
+        title: item.title,
+        pinned: Boolean(item.pinned),
+        updatedAt: item.updatedAt
+      }))
+    );
+  }
+
+  if (req.method === "POST" && pathname === "/api/conversations") {
+    const body = await readBody(req).catch(() => ({}));
+    if (body.ephemeral) {
+      return send(res, 201, {
+        id: "ephemeral-" + makeId(),
+        title: "New chat",
+        pinned: false,
+        messages: [],
+        ephemeral: true
+      });
+    }
+
+    const db = readDB();
+    const now = new Date().toISOString();
+    const requestedTitle =
+      typeof body.title === "string" && body.title.trim()
+        ? body.title.trim().slice(0, 100)
+        : "New chat";
+
+    const conversation = {
+      id: makeId(),
+      title: requestedTitle,
+      pinned: false,
+      messages: [],
+      createdAt: now,
+      updatedAt: now
+    };
+
+    db.conversations.unshift(conversation);
+    writeDB(db);
+
+    return send(res, 201, conversation);
+  }
+
+  if (pathname.startsWith("/api/conversations/")) {
+    const id = pathname.slice("/api/conversations/".length);
+    if (!id || id.includes("/")) {
+      return send(res, 400, { error: "Invalid conversation ID." });
+    }
+
+    const db = readDB();
+    const conversation = getConversation(db, id);
+
+    if (req.method === "GET") {
+      return conversation
+        ? send(res, 200, conversation)
+        : send(res, 404, { error: "Chat not found." });
+    }
+
+    if (req.method === "PATCH") {
+      if (!conversation) {
+        return send(res, 404, { error: "Chat not found." });
+      }
+
+      const body = await readBody(req);
+      if (typeof body.title === "string") {
+        conversation.title = body.title.trim().slice(0, 100) || "New chat";
+      }
+      if (typeof body.pinned === "boolean") {
+        conversation.pinned = body.pinned;
+      }
+      conversation.updatedAt = new Date().toISOString();
+      writeDB(db);
+      return send(res, 200, conversation);
+    }
+
+    if (req.method === "DELETE") {
+      ephemeralSessions.delete(id);
+      db.conversations = db.conversations.filter((item) => item.id !== id);
+      writeDB(db);
+      return send(res, 200, { ok: true });
+    }
+  }
+
+  if (req.method === "GET" && pathname === "/api/memories") {
+    return send(res, 200, readDB().memories);
+  }
+
+  if (req.method === "POST" && pathname === "/api/memories") {
+    const body = await readBody(req);
+    const note = String(body.note || "").trim().slice(0, 3000);
+    if (!note) {
+      return send(res, 400, { error: "Memory cannot be empty." });
+    }
+
+    const db = readDB();
+    const memory = {
+      id: makeId(),
+      note,
+      createdAt: new Date().toISOString(),
+      automatic: false
+    };
+
+    db.memories.unshift(memory);
+    writeDB(db);
+    return send(res, 201, memory);
+  }
+
+  if (req.method === "DELETE" && pathname.startsWith("/api/memories/")) {
+    const id = pathname.slice("/api/memories/".length);
+    const db = readDB();
+    db.memories = db.memories.filter((memory) => memory.id !== id);
+    writeDB(db);
+    return send(res, 200, { ok: true });
+  }
+
+  if (pathname === "/api/settings") {
+    if (req.method === "GET") {
+      return send(res, 200, readDB().settings);
+    }
+
+    if (req.method === "POST") {
+      const body = await readBody(req);
+      const db = readDB();
+
+      if (body.language !== undefined) {
+        const allowed = ["auto", "English", "Hindi", "Spanish"];
+        db.settings.language = allowed.includes(body.language)
+          ? body.language
+          : "auto";
+      }
+
+      if (body.autoMemory !== undefined) {
+        db.settings.autoMemory = body.autoMemory !== false;
+      }
+
+      writeDB(db);
+      return send(res, 200, db.settings);
+    }
+  }
+
+  if (req.method === "POST" && pathname === "/api/chat") {
+    const body = await readBody(req);
+
+    // Anipathi 1.0 OpenAI-compatible streaming chat format (supports text & images)
+    if (Array.isArray(body.messages)) {
+      return handleAnipathiChat(req, res, body);
+    }
+
+    const message = String(body.message || "").trim().slice(0, 16000);
+    const isEphemeral = Boolean(body.ephemeral);
+    const conversationId = String(body.conversationId || "guest-default");
+
+    if (!message) {
+      return send(res, 400, { error: "Write a message first." });
+    }
+
+    const db = readDB();
+    const systemPrompt = buildBlitzSystemPrompt(body, isEphemeral ? [] : db.memories);
+    const language =
+      db.settings.language === "auto"
+        ? "Match the language of the user's latest message."
+        : `Respond in ${db.settings.language}.`;
+    const system = `${systemPrompt}\n${language}`;
+
+    const controller = new AbortController();
+    let clientDisconnected = false;
+
+    res.on("close", () => {
+      if (!res.writableEnded) {
+        clientDisconnected = true;
+        controller.abort();
+      }
+    });
+
+    // EPHEMERAL MODE: Keep history in memory only, never save to blitz.json or memories
+    if (isEphemeral) {
+      const sessionHistory = ephemeralSessions.get(conversationId) || [];
+
+      try {
+        const reply = await llamaChat(
+          [
+            { role: "system", content: system },
+            ...sessionHistory.slice(-20),
+            { role: "user", content: message }
+          ],
+          controller.signal
+        );
+
+        if (clientDisconnected || res.destroyed) return;
+
+        ephemeralSessions.set(
+          conversationId,
+          [
+            ...sessionHistory,
+            { role: "user", content: message },
+            { role: "assistant", content: reply }
+          ].slice(-20)
+        );
+
+        return send(res, 200, { reply, mode: MODEL, ephemeral: true });
+      } catch (error) {
+        if (clientDisconnected || error.name === "AbortError") return;
+
+        console.error("Ephemeral chat error:", error);
+        return send(res, 503, {
+          error:
+            "BLITZ could not get a response from llama-server. Make sure llama-server is running on port 8080.",
+          details: error.message
+        });
+      }
+    }
+
+    // SIGNED-IN PERSISTENT MODE
+    const conversation = getConversation(db, conversationId);
+    if (!conversation) {
+      return send(res, 404, { error: "Chat not found. Start a new chat." });
+    }
+
+    const now = new Date().toISOString();
+    const savedNote = memoryCommand(message);
+
+    if (savedNote) {
+      const memory = {
+        id: makeId(),
+        note: savedNote.slice(0, 3000),
+        createdAt: now,
+        automatic: false
+      };
+
+      db.memories.unshift(memory);
+      conversation.messages.push(
+        { role: "user", content: message, createdAt: now },
+        {
+          role: "assistant",
+          content: "I've saved that information in BLITZ memory.",
+          createdAt: now
+        }
+      );
+
+      if (conversation.messages.length === 2) {
+        conversation.title = savedNote.slice(0, 48);
+      }
+      conversation.updatedAt = now;
+      writeDB(db);
+
+      return send(res, 200, {
+        reply: "I've saved that information in BLITZ memory.",
+        mode: "memory"
+      });
+    }
+
+    const memoryEnabled = body.memoryEnabled !== false;
+    const memories = memoryEnabled ? relevantMemories(db.memories, message) : [];
+    const fullSystem = `${buildBlitzSystemPrompt(body, memories)}\n${language}`;
+    const history = conversation.messages.slice(-20).map((item) => ({
+      role: item.role,
+      content: item.content
+    }));
+
+    try {
+      const reply = await llamaChat(
+        [
+          { role: "system", content: fullSystem },
+          ...history,
+          { role: "user", content: message }
+        ],
+        controller.signal
+      );
+
+      if (clientDisconnected || res.destroyed) return;
+
+      const latestDB = readDB();
+      const latestConversation = getConversation(latestDB, conversationId);
+      if (!latestConversation) {
+        return send(res, 404, { error: "Chat was deleted." });
+      }
+
+      latestConversation.messages.push(
+        { role: "user", content: message, createdAt: now },
+        {
+          role: "assistant",
+          content: reply,
+          createdAt: new Date().toISOString(),
+          mode: MODEL
+        }
+      );
+
+      if (latestConversation.messages.length === 2) {
+        latestConversation.title = message.replace(/\s+/g, " ").slice(0, 48);
+      }
+      latestConversation.updatedAt = new Date().toISOString();
+      writeDB(latestDB);
+
+      if (memoryEnabled && latestDB.settings.autoMemory !== false) {
+        extractMemories(message, reply, conversationId).catch((error) => {
+          console.error("Memory error:", error.message);
+        });
+      }
+
+      return send(res, 200, { reply, mode: MODEL });
+    } catch (error) {
+      if (clientDisconnected || error.name === "AbortError") return;
+
+      console.error("Chat error:", error);
+      return send(res, 503, {
+        error:
+          "BLITZ could not get a response from llama-server. Make sure llama-server is running on port 8080.",
+        details: error.message
+      });
+    }
+  }
+
+  // ------------------------------------------------
+  // STATIC FILES
+  // ------------------------------------------------
+
+  const relative = pathname === "/" ? "index.html" : pathname.slice(1);
+  const file = path.resolve(PUBLIC, relative);
+
+  if (!file.startsWith(PUBLIC + path.sep) && file !== path.join(PUBLIC, "index.html")) {
+    return send(res, 403, { error: "Forbidden." });
+  }
+
+  fs.readFile(file, (error, data) => {
+    if (error) {
+      return send(res, 404, { error: "File not found." });
+    }
+
+    const ext = path.extname(file).toLowerCase();
+    const types = {
+      ".html": "text/html; charset=utf-8",
+      ".css": "text/css; charset=utf-8",
+      ".js": "text/javascript; charset=utf-8",
+      ".json": "application/json; charset=utf-8",
+      ".svg": "image/svg+xml",
+      ".png": "image/png",
+      ".jpg": "image/jpeg",
+      ".jpeg": "image/jpeg",
+      ".ico": "image/x-icon"
+    };
+
+    send(res, 200, data, types[ext] || "application/octet-stream");
+  });
+}
+
+// --------------------------------------------------
+// SERVER START
+// --------------------------------------------------
+
+const server = http.createServer((req, res) => {
+  const origWriteHead = res.writeHead.bind(res);
+  res.writeHead = (statusCode, headers) => {
+    const cors = getCorsHeaders(req);
+    const merged = headers && typeof headers === "object" ? { ...cors, ...headers } : cors;
+    return origWriteHead(statusCode, merged);
+  };
+  handle(req, res).catch((error) => {
+    console.error("Server error:", error);
+    if (!res.headersSent) {
+      send(res, 500, { error: error.message || "Internal server error." }, "application/json", req);
+    }
+  });
+});
+
+server.listen(PORT, HOST, () => {
+  console.log("----------------------------------");
+  console.log("      ANIPATHI AI STARTED");
+  console.log("----------------------------------");
+  console.log(`Listening: http://${HOST}:${PORT}`);
+  console.log(`Mode: ${CLOUD_AI_ENDPOINT ? "Cloud AI API" : "Local Ollama / llama-server"}`);
+  console.log(`Model: ${MODEL}`);
+  console.log("----------------------------------");
+});
