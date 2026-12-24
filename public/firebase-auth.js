@@ -10,13 +10,13 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyDOTJAAcP79PDuZlLiIpESj5wqKD9FWb1k",
-  authDomain: "blitz-ai-6aa17.firebaseapp.com",
-  projectId: "blitz-ai-6aa17",
-  storageBucket: "blitz-ai-6aa17.firebasestorage.app",
-  messagingSenderId: "542576671312",
-  appId: "1:542576671312:web:c3dc784eb18bb3d519ef55",
-  measurementId: "G-3SG2NF9S00"
+  apiKey: "AIzaSyAPGjkeoomCiDNCcqpc-O1dH1kXkiEVLwA",
+  authDomain: "anipathi.firebaseapp.com",
+  projectId: "anipathi",
+  storageBucket: "anipathi.firebasestorage.app",
+  messagingSenderId: "430007465492",
+  appId: "1:430007465492:web:9b5dd8c3bf91aea60b1901",
+  measurementId: "G-2LJ3ZVHYWJ"
 };
 
 const app = initializeApp(firebaseConfig);

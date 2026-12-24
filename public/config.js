@@ -1,7 +1,5 @@
 // Backend URL for Anipathi AI API (/api/chat, /api/search, /api/health).
-// Keep "" when running locally with `npm start`.
-// After deploying server.js to Render (free), paste your Render URL here,
-// e.g. "https://anipathi-ai-api.onrender.com" (no trailing slash).
+// Leave "" when running locally on your PC, or use the live Render backend URL below.
 window.ANIPATHI_CONFIG = {
-  apiBase: ""
+  apiBase: "https://anipathi-ai.onrender.com"
 };

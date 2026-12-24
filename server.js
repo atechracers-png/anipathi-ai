@@ -11,7 +11,7 @@ const CLOUD_AI_API_KEY = String(process.env.AI_API_KEY || "").trim();
 const ALLOWED_ORIGINS = new Set(
   String(
     process.env.ALLOWED_ORIGINS ||
-      "https://blitz-ai-6aa17.web.app,https://blitz-ai-6aa17.firebaseapp.com,http://localhost:3000,http://127.0.0.1:3000"
+      "https://anipathi.web.app,https://anipathi.firebaseapp.com,http://localhost:3000,http://127.0.0.1:3000"
   )
     .split(",")
     .map((s) => s.trim())

@@ -9,7 +9,7 @@ services:
       - key: HOST
         value: 0.0.0.0
       - key: ALLOWED_ORIGINS
-        value: https://blitz-ai-6aa17.web.app,https://blitz-ai-6aa17.firebaseapp.com
+        value: https://anipathi.web.app,https://anipathi.firebaseapp.com
       - key: AI_ENDPOINT
         sync: false
       - key: AI_API_KEY
