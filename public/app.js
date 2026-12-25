@@ -1368,7 +1368,7 @@ function buildApiMessages(history, searchResults = [], searchWasRun = false) {
   }
 
   // Attach raw images and live web search results directly to the latest user turn
-  const recent = history.slice(-10);
+  const recent = history.slice(-6);
   const lastUserIdx = recent.reduce((idx, m, i) => (m.role === 'user' ? i : idx), -1);
   for (let i = 0; i < recent.length; i++) {
     const msg = recent[i];

@@ -11,9 +11,6 @@ const CLOUD_AI_API_KEY = String(process.env.AI_API_KEY || "").trim();
 const CLOUD_VISION_MODEL = String(
   process.env.VISION_MODEL || "qwen/qwen3.8-27b"
 ).trim();
-const CLOUD_SEARCH_MODEL = String(
-  process.env.SEARCH_MODEL || "groq/compound"
-).trim();
 const ALLOWED_ORIGINS = new Set(
   String(
     process.env.ALLOWED_ORIGINS ||
@@ -186,7 +183,8 @@ function unwrapDdgUrl(rawHref) {
 
 async function performWebSearch(query) {
   const cleanQuery = String(query || "")
-    .replace(/^(?:tell|what(?:'s| is)|give me|find|search|check)\s+/i, "")
+    .replace(/^(?:yo|hey|hi|bro|please|pls|can you|could you|tell me|tell|what(?:'s| is)|give me|give|find|search|check|show me)\s+/gi, "")
+    .replace(/^(?:yo|hey|hi|bro|please|pls|can you|could you|tell me|tell|what(?:'s| is)|give me|give|find|search|check|show me)\s+/gi, "")
     .trim()
     .slice(0, 220);
   if (!cleanQuery) return [];
@@ -639,19 +637,15 @@ async function handleAnipathiChat(req, res, body) {
   let selectedModel;
   let cacheKey = "";
   const hasImages = messagesContainImages(body.messages);
-  const useCloudSearch = Boolean(body.useSearch) && !hasImages && /api\.groq\.com/i.test(CLOUD_AI_ENDPOINT);
 
   // If server-side Cloud AI env vars are set (Render deployment), use them securely.
-  // Automatically route image requests to Groq's vision model and live search requests to Groq Compound
-  // using the SAME API key!
+  // Automatically route image requests to Groq's vision model using the SAME API key!
   if (CLOUD_AI_ENDPOINT) {
     try {
       targetUrl = resolveEndpointUrl(CLOUD_AI_ENDPOINT);
       selectedModel = hasImages
         ? CLOUD_VISION_MODEL
-        : useCloudSearch
-          ? CLOUD_SEARCH_MODEL
-          : String(process.env.AI_MODEL || MODEL || "qwen");
+        : String(process.env.AI_MODEL || MODEL || "openai/gpt-oss-120b");
     } catch (err) {
       return send(res, 400, { error: err.message });
     }
@@ -717,6 +711,11 @@ async function handleAnipathiChat(req, res, body) {
     temperature: typeof body.temperature === "number" ? body.temperature : 0.65
   };
 
+  // Cap completion tokens on Groq so free-tier 8k TPM limit doesn't reject normal chats
+  if (CLOUD_AI_ENDPOINT && /api\.groq\.com/i.test(targetUrl)) {
+    payload.max_tokens = body.enableThinking ? 1400 : 900;
+  }
+
   // Fast non-thinking mode for local llama-server (port 8080)
   const isLocalLlama =
     targetUrl.startsWith("http://127.0.0.1:8080/") ||
@@ -733,9 +732,9 @@ async function handleAnipathiChat(req, res, body) {
       signal: controller.signal
     });
 
-    // If a search model is unavailable on this key/provider, fall back cleanly to the primary text model
-    if ((upstream.status === 400 || upstream.status === 404) && useCloudSearch) {
-      payload.model = String(process.env.AI_MODEL || MODEL || "openai/gpt-oss-120b");
+    // Automatic short retry on Groq 429 TPM rate limit
+    if (upstream.status === 429) {
+      await new Promise((r) => setTimeout(r, 1200));
       upstream = await fetch(targetUrl, {
         method: "POST",
         headers,
