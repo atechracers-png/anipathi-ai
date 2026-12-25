@@ -1119,22 +1119,63 @@ function createAssistantActions(contentText, includeRegenerate) {
   return actions;
 }
 
+function getSourceHost(rawUrl) {
+  try { return new URL(rawUrl).hostname.replace(/^www\./i, ''); } catch { return ''; }
+}
+
+function getSourceDisplayName(src) {
+  if (src?.site) return String(src.site).trim();
+  const host = getSourceHost(src?.siteUrl || src?.url || '');
+  if (host) {
+    const base = host.split('.')[0] || host;
+    return base.charAt(0).toUpperCase() + base.slice(1);
+  }
+  return String(src?.title || 'Source').slice(0, 22);
+}
+
 function renderSourcesElement(sources) {
   if (!Array.isArray(sources) || sources.length === 0) return null;
   const row = document.createElement('div');
   row.className = 'sources-row';
+
+  const label = document.createElement('span');
+  label.className = 'sources-label';
+  label.textContent = 'Sources';
+  row.appendChild(label);
+
+  const seenSites = new Set();
   sources.forEach((src) => {
     if (!src?.url) return;
+    const siteName = getSourceDisplayName(src);
+    const key = siteName.toLowerCase();
+    if (seenSites.has(key)) return;
+    seenSites.add(key);
+
     const link = document.createElement('a');
     link.className = 'source-chip';
     link.href = src.url;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
-    link.textContent = src.title || src.url;
-    link.title = src.snippet || src.url;
+    link.title = src.title || src.snippet || src.url;
+
+    const host = getSourceHost(src.siteUrl || src.url);
+    if (host && host !== 'news.google.com') {
+      const icon = document.createElement('img');
+      icon.className = 'source-favicon';
+      icon.src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=32`;
+      icon.alt = '';
+      icon.loading = 'lazy';
+      icon.onerror = () => icon.remove();
+      link.appendChild(icon);
+    }
+
+    const nameEl = document.createElement('span');
+    nameEl.className = 'source-name';
+    nameEl.textContent = siteName;
+    link.appendChild(nameEl);
     row.appendChild(link);
   });
-  return row;
+  return row.children.length > 1 ? row : null;
 }
 
 function appendThoughtPanel(bubble, thoughtText) {

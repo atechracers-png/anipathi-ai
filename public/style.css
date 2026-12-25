@@ -1271,23 +1271,46 @@ textarea {
 .sources-row {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
   margin-top: 10px;
+}
+
+.sources-label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--muted, #767169);
+  margin-right: 2px;
 }
 
 .source-chip {
   display: inline-flex;
   align-items: center;
-  max-width: 240px;
-  padding: 4px 11px;
+  gap: 6px;
+  max-width: 170px;
+  padding: 4px 10px 4px 7px;
   border-radius: 999px;
   background: var(--pearl);
   border: 1px solid var(--border);
   color: var(--charcoal);
-  font-size: 0.76rem;
-  font-weight: 600;
+  font-size: 0.75rem;
+  font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.source-favicon {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  object-fit: cover;
+}
+
+.source-name {
   overflow: hidden;
   text-overflow: ellipsis;
 }

@@ -198,14 +198,28 @@ async function performWebSearch(query) {
   const results = [];
   const seenUrls = new Set();
 
-  function addResult(title, url, snippet) {
+  function getDomainName(rawUrl) {
+    try {
+      const host = new URL(rawUrl).hostname.replace(/^www\./i, "");
+      const root = host.split(".")[0] || host;
+      return root.charAt(0).toUpperCase() + root.slice(1);
+    } catch {
+      return "";
+    }
+  }
+
+  function addResult(title, url, snippet, site = "", siteUrl = "") {
     if (!url || seenUrls.has(url) || results.length >= 5) return;
     if (!/^https?:\/\//i.test(url)) return;
     seenUrls.add(url);
+    const cleanSiteUrl = siteUrl && /^https?:\/\//i.test(siteUrl) ? siteUrl : url;
+    const cleanSite = decodeHtmlEntities(site || getDomainName(cleanSiteUrl)).slice(0, 32);
     results.push({
       title: decodeHtmlEntities(title || url).slice(0, 120),
       url: String(url).trim(),
-      snippet: decodeHtmlEntities(snippet || "").slice(0, 320)
+      snippet: decodeHtmlEntities(snippet || "").slice(0, 320),
+      site: cleanSite,
+      siteUrl: String(cleanSiteUrl).trim()
     });
   }
 
@@ -258,13 +272,17 @@ async function performWebSearch(query) {
       const xml = await res.text();
       const items = xml.match(/<item>[\s\S]*?<\/item>/gi) || [];
       for (const item of items.slice(0, 4)) {
-        const title = item.match(/<title>([\s\S]*?)<\/title>/i)?.[1] || "";
+        const rawTitle = item.match(/<title>([\s\S]*?)<\/title>/i)?.[1] || "";
         const link = item.match(/<link>([\s\S]*?)<\/link>/i)?.[1] || "";
         const desc = item.match(/<description>([\s\S]*?)<\/description>/i)?.[1] || "";
         const pubDate = item.match(/<pubDate>([\s\S]*?)<\/pubDate>/i)?.[1] || "";
+        const sourceMatch = item.match(/<source(?:\s+url="([^"]+)")?[^>]*>([\s\S]*?)<\/source>/i);
+        const siteUrl = sourceMatch?.[1] || "";
+        const siteName = sourceMatch?.[2] || "";
+        const title = decodeHtmlEntities(rawTitle).replace(/\s+-\s+[^-]+$/, "").trim() || rawTitle;
         if (!title || !link) continue;
         const snippet = `${pubDate ? pubDate.slice(0, 16) + " — " : ""}${decodeHtmlEntities(desc || title)}`;
-        addResult(title, link.trim(), snippet);
+        addResult(title, link.trim(), snippet, siteName, siteUrl);
       }
     } catch {
       // Ignore network errors cleanly
