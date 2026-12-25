@@ -21,7 +21,7 @@ function startServer() {
   });
 
   serverProcess.on("error", error => {
-    console.error("Could not start BLITZ server:", error);
+    console.error("Could not start Anipathi server:", error);
   });
 }
 
@@ -38,7 +38,7 @@ function waitForServer(attempts = 30) {
       request.on("error", () => {
         count++;
         if (count >= attempts) {
-          reject(new Error("BLITZ server did not start."));
+          reject(new Error("Anipathi server did not start."));
         } else {
           setTimeout(check, 500);
         }
@@ -58,8 +58,8 @@ async function createWindow() {
     await waitForServer();
   } catch (error) {
     dialog.showErrorBox(
-      "BLITZ could not start",
-      "Make sure Ollama is installed and BLITZ's server is working.\n\n" + error.message
+      "Anipathi could not start",
+      "Make sure Ollama is installed and Anipathi's server is working.\n\n" + error.message
     );
     app.quit();
     return;
@@ -71,7 +71,7 @@ async function createWindow() {
     minWidth: 900,
     minHeight: 600,
     backgroundColor: "#10131c",
-    title: "BLITZ AI",
+    title: "Anipathi",
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false

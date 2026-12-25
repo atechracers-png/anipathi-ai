@@ -4,7 +4,7 @@ const path = require("path");
 
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "0.0.0.0";
-const MODEL = process.env.AI_MODEL || process.env.ANIPATHI_MODEL || process.env.BLITZ_MODEL || "qwen";
+const MODEL = process.env.AI_MODEL || process.env.ANIPATHI_MODEL || "qwen";
 const LLAMA_URL = process.env.LLAMA_URL || "http://127.0.0.1:8080";
 const CLOUD_AI_ENDPOINT = String(process.env.AI_ENDPOINT || "").trim();
 const CLOUD_AI_API_KEY = String(process.env.AI_API_KEY || "").trim();
@@ -21,7 +21,7 @@ const ALLOWED_ORIGINS = new Set(
 const ROOT = __dirname;
 const PUBLIC = path.join(ROOT, "public");
 const DATA_DIR = path.join(ROOT, "data");
-const DB_FILE = path.join(DATA_DIR, "blitz.json");
+const DB_FILE = path.join(DATA_DIR, "anipathi.json");
 
 // Ephemeral (guest) sessions stay strictly in memory and are never written to disk
 const ephemeralSessions = new Map();
@@ -683,7 +683,7 @@ async function handleAnipathiChat(req, res, body) {
 // PERSONALIZATION SYSTEM (LEGACY ROUTE SUPPORT)
 // --------------------------------------------------
 
-function buildBlitzSystemPrompt(body = {}, memories = []) {
+function buildAnipathiSystemPrompt(body = {}, memories = []) {
   const preferences = body.preferences || {};
   const styleInstructions = String(preferences.personalizationPrompt || "").trim();
   const customInstructions = String(body.customInstructions || "").trim();
@@ -704,12 +704,12 @@ function buildBlitzSystemPrompt(body = {}, memories = []) {
   if (preferences.answerDepth) tuningLines.push(`Answer depth: ${preferences.answerDepth}`);
 
   return `
-You are BLITZ, a personal AI assistant created by Atech Racers Team Members Anant and Mayank.
+You are Anipathi, a personal AI assistant created by Team Atech Racers (Anant and Mayank).
 
 IDENTITY:
-Your name is BLITZ.
-Never introduce yourself as Qwen or Alibaba.
-Qwen is only the local language model powering you.
+Your name is Anipathi.
+Do not repeat your name unnecessarily in every reply.
+Never claim OpenAI, Qwen, Alibaba, Groq, or any other company created you.
 
 GENERAL BEHAVIOUR:
 Be accurate, clear, respectful, and useful.
@@ -1125,7 +1125,7 @@ async function handle(req, res) {
     }
 
     const db = readDB();
-    const systemPrompt = buildBlitzSystemPrompt(body, isEphemeral ? [] : db.memories);
+    const systemPrompt = buildAnipathiSystemPrompt(body, isEphemeral ? [] : db.memories);
     const language =
       db.settings.language === "auto"
         ? "Match the language of the user's latest message."
@@ -1142,7 +1142,7 @@ async function handle(req, res) {
       }
     });
 
-    // EPHEMERAL MODE: Keep history in memory only, never save to blitz.json or memories
+    // EPHEMERAL MODE: Keep history in memory only, never save to anipathi.json or memories
     if (isEphemeral) {
       const sessionHistory = ephemeralSessions.get(conversationId) || [];
 
@@ -1174,7 +1174,7 @@ async function handle(req, res) {
         console.error("Ephemeral chat error:", error);
         return send(res, 503, {
           error:
-            "BLITZ could not get a response from llama-server. Make sure llama-server is running on port 8080.",
+            "Anipathi could not get a response from llama-server. Make sure llama-server is running on port 8080.",
           details: error.message
         });
       }
@@ -1202,7 +1202,7 @@ async function handle(req, res) {
         { role: "user", content: message, createdAt: now },
         {
           role: "assistant",
-          content: "I've saved that information in BLITZ memory.",
+          content: "I've saved that information in Anipathi memory.",
           createdAt: now
         }
       );
@@ -1214,14 +1214,14 @@ async function handle(req, res) {
       writeDB(db);
 
       return send(res, 200, {
-        reply: "I've saved that information in BLITZ memory.",
+        reply: "I've saved that information in Anipathi memory.",
         mode: "memory"
       });
     }
 
     const memoryEnabled = body.memoryEnabled !== false;
     const memories = memoryEnabled ? relevantMemories(db.memories, message) : [];
-    const fullSystem = `${buildBlitzSystemPrompt(body, memories)}\n${language}`;
+    const fullSystem = `${buildAnipathiSystemPrompt(body, memories)}\n${language}`;
     const history = conversation.messages.slice(-20).map((item) => ({
       role: item.role,
       content: item.content
@@ -1274,7 +1274,7 @@ async function handle(req, res) {
       console.error("Chat error:", error);
       return send(res, 503, {
         error:
-          "BLITZ could not get a response from llama-server. Make sure llama-server is running on port 8080.",
+          "Anipathi could not get a response from llama-server. Make sure llama-server is running on port 8080.",
         details: error.message
       });
     }

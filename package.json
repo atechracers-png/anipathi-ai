@@ -1,8 +1,8 @@
 
 {
-  "name": "blitz-ai",
+  "name": "anipathi-ai",
   "version": "1.0.0",
-  "description": "BLITZ AI - Personal Assistant",
+  "description": "Anipathi - Personal AI Assistant by Team Atech Racers",
   "main": "electron-main.js",
   "type": "commonjs",
   "scripts": {

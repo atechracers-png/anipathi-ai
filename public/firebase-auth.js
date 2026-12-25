@@ -3,11 +3,14 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
+  sendSignInLinkToEmail,
+  isSignInWithEmailLink,
+  signInWithEmailLink,
   signOut,
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+
+const PENDING_EMAIL_KEY = "anipathi_email_link_pending";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAPGjkeoomCiDNCcqpc-O1dH1kXkiEVLwA",
@@ -62,6 +65,11 @@ function formatAuthError(err) {
       return "Incorrect email or password.";
     case "auth/too-many-requests":
       return "Too many attempts. Please wait a moment and try again.";
+    case "auth/invalid-action-code":
+    case "auth/expired-action-code":
+      return "This sign-in link has expired or was already used. Please request a new link.";
+    case "auth/missing-email":
+      return "Please enter your email address first.";
     case "auth/network-request-failed":
       return "Network error. Check your internet connection and try again.";
     default:
@@ -75,14 +83,30 @@ window.AnipathiAuth = {
     return toProfile(result.user, "google.com");
   },
 
-  async signUpWithEmail(email, password) {
-    const result = await createUserWithEmailAndPassword(auth, email, password);
-    return toProfile(result.user, "password");
+  async sendEmailLink(email) {
+    const cleanEmail = String(email || "").trim().toLowerCase();
+    const actionCodeSettings = {
+      url: window.location.origin + window.location.pathname,
+      handleCodeInApp: true
+    };
+    await sendSignInLinkToEmail(auth, cleanEmail, actionCodeSettings);
+    localStorage.setItem(PENDING_EMAIL_KEY, cleanEmail);
+    return cleanEmail;
   },
 
-  async signInWithEmail(email, password) {
-    const result = await signInWithEmailAndPassword(auth, email, password);
-    return toProfile(result.user, "password");
+  async completeEmailLinkSignIn() {
+    if (!isSignInWithEmailLink(auth, window.location.href)) return null;
+    let email = localStorage.getItem(PENDING_EMAIL_KEY) || "";
+    if (!email) {
+      email = window.prompt("Confirm your email address to finish signing in:") || "";
+    }
+    email = email.trim().toLowerCase();
+    if (!email) return null;
+    const result = await signInWithEmailLink(auth, email, window.location.href);
+    localStorage.removeItem(PENDING_EMAIL_KEY);
+    // Remove one-time Firebase sign-in query params from the address bar cleanly
+    window.history.replaceState({}, document.title, window.location.pathname);
+    return toProfile(result.user, "passwordless");
   },
 
   async signOut() {

@@ -1,0 +1,10 @@
+# After downloading your .gguf file from Google Colab, put it next to this Modelfile and run:
+#   ollama create anipathi -f Modelfile
+#   ollama run anipathi
+
+FROM ./anipathi-q4_k_m.gguf
+
+SYSTEM """You are Anipathi, created by Team Atech Racers (Anant and Mayank). Do not repeat your name unnecessarily. Use varied, topic-matched emojis and clean Markdown formatting."""
+
+PARAMETER temperature 0.65
+PARAMETER top_p 0.9

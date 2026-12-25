@@ -198,6 +198,11 @@ textarea {
   min-height: 1.1em;
 }
 
+.auth-feedback.is-success {
+  color: #165B33;
+  font-weight: 600;
+}
+
 .pill-input {
   width: 100%;
   height: 44px;
@@ -2162,9 +2167,139 @@ textarea {
   transform: translateX(20px);
 }
 
-/* Font size preferences */
-body.font-small .message-bubble { font-size: 0.88rem; }
-body.font-large .message-bubble { font-size: 1.07rem; }
+/* ---------------- THEME PICKER (SYSTEM / LIGHT / DARK) ---------------- */
+.theme-picker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.theme-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px 10px;
+  border-radius: 16px;
+  border: 1.5px solid var(--border);
+  background: var(--pearl);
+  color: var(--charcoal);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.14s ease;
+}
+
+.theme-card:hover {
+  border-color: var(--copper);
+  transform: translateY(-1px);
+}
+
+.theme-card.is-active {
+  border-color: var(--copper);
+  background: var(--copper-soft);
+  color: var(--black);
+  box-shadow: 0 4px 16px rgba(184, 115, 79, 0.16);
+}
+
+.theme-logo {
+  display: block;
+}
+
+/* ---------------- DARK THEME VARIABLES ---------------- */
+body.theme-dark {
+  --pearl: #1C1B19;
+  --surface: #141312;
+  --sidebar-bg: #181715;
+  --hover-bg: #262421;
+  --border: #33302B;
+  --charcoal: #EAE5DD;
+  --charcoal-soft: #ADA69C;
+  --black: #F7F3ED;
+  --copper: #CE845C;
+  --copper-dark: #B8734F;
+  --copper-soft: rgba(206, 132, 92, 0.18);
+  --danger: #F97066;
+}
+
+body.theme-dark .splash-logo-img,
+body.theme-dark .splash-wordmark-img {
+  mix-blend-mode: normal;
+  filter: brightness(0) invert(0.94);
+}
+
+body.theme-dark .splash-logo-img {
+  filter: brightness(1.12) saturate(1.1);
+}
+
+body.theme-dark .status-indicator,
+body.theme-dark .status-label {
+  color: #FFFFFF;
+}
+
+body.theme-dark .status-dots i {
+  background: #FFFFFF;
+}
+
+body.theme-dark .message-row--user .message-bubble {
+  background: #2C2925;
+  color: #F7F3ED;
+}
+
+body.theme-dark .code-block {
+  background: #0F0E0D;
+  border-color: #33302B;
+}
+
+/* ---------------- THEME SUBMENU INSIDE ACCOUNT POPOVER ---------------- */
+.menu-item-meta {
+  font-size: 0.78rem;
+  color: var(--charcoal-soft);
+  flex: 0 0 auto !important;
+}
+
+.theme-submenu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 6px 6px;
+  padding: 5px;
+  border-radius: 12px;
+  background: var(--pearl);
+  border: 1px solid var(--border);
+}
+
+.theme-option-btn .theme-check {
+  flex: 0 0 auto !important;
+  color: var(--copper);
+  font-weight: 800;
+  opacity: 0;
+}
+
+.theme-option-btn.is-active .theme-check {
+  opacity: 1;
+}
+
+.theme-option-btn.is-active {
+  background: var(--copper-soft);
+  color: var(--black);
+  font-weight: 600;
+}
+
+/* ---------------- FONT SIZE PREFERENCES ---------------- */
+body.font-small .message-bubble { font-size: 0.86rem !important; line-height: 1.5; }
+body.font-small .md-h1 { font-size: 1.08rem; }
+body.font-small .md-h2 { font-size: 1rem; }
+body.font-small .md-h3 { font-size: 0.92rem; }
+body.font-small .composer-input { font-size: 0.88rem; }
+
+body.font-large .message-bubble { font-size: 1.12rem !important; line-height: 1.65; }
+body.font-large .md-h1 { font-size: 1.42rem; }
+body.font-large .md-h2 { font-size: 1.28rem; }
+body.font-large .md-h3 { font-size: 1.16rem; }
+body.font-large .composer-input { font-size: 1.06rem; }
 
 @media (max-width: 768px) {
   .workspace-view {

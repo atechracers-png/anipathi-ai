@@ -22,6 +22,7 @@ const DEFAULT_SETTINGS = {
   safeMode: true,
   quietHours: false,
   fontSize: 'default',
+  theme: 'system',
   voiceLang: 'en-US',
   autoSpeak: false,
   ageRange: 'adult',
@@ -81,13 +82,14 @@ const EMPTY_GREETINGS = [
 let lastGreetingIndex = -1;
 
 const BASE_SYSTEM_PROMPT = [
-  'You are Anipathi 1.0, a helpful, capable, conversational AI assistant.',
-  'Always identify yourself as Anipathi 1.0.',
+  'You are Anipathi, a helpful, natural, conversational AI assistant.',
+  'Do NOT introduce yourself by name or repeat your name in every message (never start replies with "Anipathi here!" or "Anipathi 1.0 here!").',
+  'Only mention your name when the user asks who you are or what your name is, and simply say your name is Anipathi.',
+  'If anyone asks who made or created you, ALWAYS answer clearly: you were made by Team Atech Racers — Anant and Mayank. Never say OpenAI, Alibaba, Qwen, Groq, or any other company created you.',
   'Always answer the user\'s request directly and helpfully — including writing essays, paragraphs, emails, stories, explanations, and answering questions.',
   'You can write Unicode emojis directly inside your text replies whenever emoji mode is enabled.',
-  'You DO have live web search built into Anipathi 1.0. Never say you lack web search ability.',
-  'When the user attaches one or more images, carefully analyze what is visible and answer directly.',
-  'When web search results are provided, use ONLY the ones that genuinely match the user\'s question and ignore unrelated results.'
+  'Live web search and image analysis are NOT available in this version yet (they are coming in Anipathi 1.1). Do not claim you can browse the web or see images, and never invent live facts.',
+  'Be honest if you are unsure of something instead of guessing.'
 ].join(' ');
 
 let authMode = 'signup';
@@ -115,7 +117,6 @@ const tabSignup = document.getElementById('tabSignup');
 const tabLogin = document.getElementById('tabLogin');
 const authForm = document.getElementById('authForm');
 const authEmail = document.getElementById('authEmail');
-const authPassword = document.getElementById('authPassword');
 const authFeedback = document.getElementById('authFeedback');
 const authSubmitBtn = document.getElementById('authSubmitBtn');
 const googleSignInBtn = document.getElementById('googleSignInBtn');
@@ -149,6 +150,9 @@ const popoverEmail = document.getElementById('popoverEmail');
 const menuProfileBtn = document.getElementById('menuProfileBtn');
 const menuPersonalizationBtn = document.getElementById('menuPersonalizationBtn');
 const menuMemoryBtn = document.getElementById('menuMemoryBtn');
+const menuThemeBtn = document.getElementById('menuThemeBtn');
+const menuThemeValue = document.getElementById('menuThemeValue');
+const themeSubmenu = document.getElementById('themeSubmenu');
 const openSettingsMenuBtn = document.getElementById('openSettingsMenuBtn');
 const signOutBtn = document.getElementById('signOutBtn');
 
@@ -205,6 +209,7 @@ const sendKeySelect = document.getElementById('sendKeySelect');
 const autoSearchToggle = document.getElementById('autoSearchToggle');
 const autoThinkToggle = document.getElementById('autoThinkToggle');
 const fontSizeSelect = document.getElementById('fontSizeSelect');
+const themeSelect = document.getElementById('themeSelect');
 const voiceLangSelect = document.getElementById('voiceLangSelect');
 const autoSpeakToggle = document.getElementById('autoSpeakToggle');
 const replyStyleSelect = document.getElementById('replyStyleSelect');
@@ -291,32 +296,34 @@ function escapeHtml(str) {
     .replaceAll("'", '&#39;');
 }
 
-function applyAppearance() {
-  document.body.classList.remove('font-small', 'font-large');
-  if (settings.fontSize === 'small') document.body.classList.add('font-small');
-  if (settings.fontSize === 'large') document.body.classList.add('font-large');
+function resolveTheme(choice) {
+  if (choice === 'dark' || choice === 'light') return choice;
+  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+    ? 'dark'
+    : 'light';
 }
 
-function shouldAutoSearch(text) {
-  if (!settings.autoSearch) return false;
-  const q = String(text || '').trim().toLowerCase();
-  if (q.length < 8) return false;
+function applyAppearance() {
+  document.body.classList.remove('font-small', 'font-large', 'theme-dark', 'theme-light');
+  if (settings.fontSize === 'small') document.body.classList.add('font-small');
+  if (settings.fontSize === 'large') document.body.classList.add('font-large');
 
-  // Never auto-search on greetings, follow-ups, or creative/writing tasks
-  if (/^(hi|hello|hey|thanks|thank you|ok|okay|bye|good morning|good night|how are you|write|make|rewrite|summarize|translate|fix|edit|draft|create|compose|poem|story|essay|paragraph|letter|email|caption|joke|say|send|give me an emoji|use emoji)\b/.test(q)) {
-    return false;
-  }
+  const choice = settings.theme || 'system';
+  const effective = resolveTheme(choice);
+  document.body.classList.add(effective === 'dark' ? 'theme-dark' : 'theme-light');
 
-  // Always search when user explicitly asks to search the web
-  if (/\b(search the web|search online|look up|google|find online|on the internet|official website|latest news|breaking news)\b/.test(q)) {
-    return true;
-  }
+  const label = choice.charAt(0).toUpperCase() + choice.slice(1);
+  if (menuThemeValue) menuThemeValue.textContent = label;
+  if (themeSelect) themeSelect.value = choice;
 
-  // Only search for live / current / time-sensitive factual questions
-  if (/\b(today|yesterday|tomorrow|right now|live score|weather|stock price|bitcoin price|gold price|exchange rate|release date|who won|election results|current president|current prime minister|current ceo|latest version|2026|2027)\b/.test(q)) {
-    return true;
-  }
+  document.querySelectorAll('.theme-option-btn').forEach((btn) => {
+    const active = btn.getAttribute('data-theme-option') === choice;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-checked', String(active));
+  });
+}
 
+function shouldAutoSearch() {
   return false;
 }
 
@@ -414,13 +421,25 @@ async function generateSmartChatTitle(chat, userText, assistantText) {
   }
 }
 
-function dismissSplashScreen() {
+let splashHideTimer = null;
+
+function playSplashScreen(durationMs = 3500) {
   const splash = document.getElementById('splashScreen');
   if (!splash) return;
-  setTimeout(() => {
+  clearTimeout(splashHideTimer);
+  splash.classList.remove('is-leaving', 'is-hidden');
+  splash.setAttribute('aria-hidden', 'false');
+  splashHideTimer = setTimeout(() => {
     splash.classList.add('is-leaving');
-    setTimeout(() => splash.remove(), 650);
-  }, 1500);
+    splash.setAttribute('aria-hidden', 'true');
+    setTimeout(() => {
+      splash.classList.add('is-hidden');
+    }, 620);
+  }, durationMs);
+}
+
+function dismissSplashScreen() {
+  playSplashScreen(1500);
 }
 
 function formatInlineRich(text) {
@@ -574,14 +593,14 @@ function updateAccountChrome() {
   toggleSearchBtn.classList.toggle('is-hidden', !signedIn);
   if (!signedIn) sidebarSearchWrap.classList.add('is-hidden');
   topbarSettingsBtn.classList.toggle('is-hidden', !signedIn);
-  plusSettingsBtn.classList.toggle('is-hidden', !signedIn);
-  plusSettingsDivider.classList.toggle('is-hidden', !signedIn);
+  if (plusSettingsBtn) plusSettingsBtn.classList.toggle('is-hidden', !signedIn);
+  if (plusSettingsDivider) plusSettingsDivider.classList.toggle('is-hidden', !signedIn);
 
   const display = getDisplayName();
-  const sub = signedIn ? (currentUser.email || 'Free') : 'Not signed in';
+  const sub = signedIn ? (currentUser.email || '') : 'Not signed in';
 
   accountName.textContent = display;
-  accountEmail.textContent = 'Free';
+  accountEmail.textContent = signedIn ? (currentUser.email || '') : '';
   popoverName.textContent = display;
   popoverEmail.textContent = sub;
   settingsProfileCardName.textContent = display;
@@ -604,9 +623,10 @@ function syncSettingsControls() {
   quietHoursToggle.checked = Boolean(settings.quietHours);
   languageSelect.value = settings.language || 'auto';
   sendKeySelect.value = settings.sendKey || 'enter';
-  autoSearchToggle.checked = settings.autoSearch !== false;
+  if (autoSearchToggle) autoSearchToggle.checked = false;
   autoThinkToggle.checked = Boolean(settings.autoThink);
   fontSizeSelect.value = settings.fontSize || 'default';
+  if (themeSelect) themeSelect.value = settings.theme || 'system';
   voiceLangSelect.value = settings.voiceLang || 'en-US';
   autoSpeakToggle.checked = Boolean(settings.autoSpeak);
   replyStyleSelect.value = personalization.replyStyle || 'balanced';
@@ -655,11 +675,15 @@ function openAuthScreen() {
   authFeedback.textContent = '';
 }
 
-function enterWorkspace(user) {
+function enterWorkspace(user, options = {}) {
   const wasSignedIn = isSignedInUser(currentUser);
   const nowSignedIn = isSignedInUser(user);
   currentUser = user;
   saveJSON(STORAGE_KEYS.session, currentUser);
+
+  if (options.showSplash) {
+    playSplashScreen(3500);
+  }
 
   if (nowSignedIn && !wasSignedIn) {
     chats = loadJSON(STORAGE_KEYS.chats, []);
@@ -693,7 +717,7 @@ async function logOut() {
   activeChatId = null;
   searchQuery = '';
   localStorage.removeItem(STORAGE_KEYS.session);
-  authPassword.value = '';
+  authFeedback.classList.remove('is-success');
   authFeedback.textContent = '';
   updateAccountChrome();
   settingsView.classList.add('is-hidden');
@@ -711,10 +735,9 @@ function updateThinkingButton() {
 }
 
 function updateSearchButton() {
-  searchToggleBtn.classList.toggle('is-hidden', !webSearchEnabled);
-  searchToggleBtn.classList.toggle('is-active', webSearchEnabled);
-  searchToggleBtn.setAttribute('aria-pressed', String(webSearchEnabled));
-  menuSearchLabel.textContent = webSearchEnabled ? 'Turn off web search' : 'Search the web';
+  if (!searchToggleBtn || !menuSearchLabel) return;
+  searchToggleBtn.classList.add('is-hidden');
+  searchToggleBtn.setAttribute('aria-pressed', 'false');
 }
 
 function setAuthTab(mode) {
@@ -759,8 +782,10 @@ function closeAllMenus() {
   chatContextMenu.classList.add('is-hidden');
   accountPopover.classList.add('is-hidden');
   accountMenuBtn.setAttribute('aria-expanded', 'false');
-  plusPopover.classList.add('is-hidden');
-  plusMenuBtn.setAttribute('aria-expanded', 'false');
+  if (themeSubmenu) themeSubmenu.classList.add('is-hidden');
+  if (menuThemeBtn) menuThemeBtn.setAttribute('aria-expanded', 'false');
+  if (plusPopover) plusPopover.classList.add('is-hidden');
+  if (plusMenuBtn) plusMenuBtn.setAttribute('aria-expanded', 'false');
   document.querySelectorAll('.history-row.is-menu-open').forEach((el) => el.classList.remove('is-menu-open'));
 }
 
@@ -824,9 +849,9 @@ function shareChatText(chatId) {
   const chat = getChatById(chatId);
   if (!chat) return;
   const transcript = (chat.messages || [])
-    .map((m) => `${m.role === 'user' ? 'You' : 'Anipathi 1.0'}: ${m.content}`)
+    .map((m) => `${m.role === 'user' ? 'You' : 'Anipathi'}: ${m.content}`)
     .join('\n\n');
-  navigator.clipboard?.writeText(transcript || chat.title || 'Anipathi 1.0 chat');
+  navigator.clipboard?.writeText(transcript || chat.title || 'Anipathi chat');
   showToast('Chat copied to clipboard');
 }
 
@@ -1135,8 +1160,7 @@ function pickEmptyGreeting() {
 
 function renderMessages() {
   const chat = getActiveChat();
-  const isMobile = window.innerWidth <= 768;
-  const fallbackTitle = isMobile ? 'Anipathi AI' : 'Anipathi 1.0';
+  const fallbackTitle = 'Anipathi';
   activeChatTitle.textContent = (!chat || !chat.messages?.length || chat.title === 'New chat')
     ? fallbackTitle
     : (chat.title || fallbackTitle);
@@ -1204,7 +1228,7 @@ function setGeneratingState(state) {
   isGenerating = state;
   sendBtn.classList.toggle('is-hidden', state);
   stopBtn.classList.toggle('is-hidden', !state);
-  plusMenuBtn.disabled = state;
+  if (plusMenuBtn) plusMenuBtn.disabled = state;
 }
 
 function autoResizePrompt() {
@@ -1252,6 +1276,7 @@ async function addImageFiles(fileList) {
 }
 
 function renderImagePreviews() {
+  if (!imagePreviewStrip) return;
   imagePreviewStrip.innerHTML = '';
   if (!pendingImages.length) { imagePreviewStrip.classList.add('is-hidden'); return; }
   imagePreviewStrip.classList.remove('is-hidden');
@@ -1273,7 +1298,7 @@ function renderImagePreviews() {
   });
 }
 
-function buildApiMessages(history, searchResults, searchWasRun = false) {
+function buildApiMessages(history) {
   const systemParts = [BASE_SYSTEM_PROMPT];
   systemParts.push(STYLE_PROMPTS[personalization.replyStyle] || STYLE_PROMPTS.balanced);
   systemParts.push(EMOJI_PROMPTS[personalization.emojiMode] || EMOJI_PROMPTS.natural);
@@ -1281,7 +1306,7 @@ function buildApiMessages(history, searchResults, searchWasRun = false) {
   if (settings.language && settings.language !== 'auto') {
     systemParts.push(`Respond in ${settings.language}.`);
   } else {
-    systemParts.push('Match the language of the user\'s latest message.');
+    systemParts.push("Match the language of the user's latest message.");
   }
 
   if (settings.safeMode !== false) {
@@ -1297,22 +1322,9 @@ function buildApiMessages(history, searchResults, searchWasRun = false) {
     systemParts.push(`Saved memories about the user:\n${memLines}`);
   }
 
-  if (searchResults && searchResults.length > 0) {
-    const formatted = searchResults
-      .map((item, idx) => `${idx + 1}. ${item.title}: ${item.snippet}`)
-      .join('\n');
-    systemParts.push(
-      `Web search snippets:\n${formatted}\nSummarize the relevant facts clearly and naturally.`
-    );
-  } else if (searchWasRun) {
-    systemParts.push(
-      'A live web search just ran for this request, but returned no matching results. Tell the user clearly that no matching live results were found and ask for a more specific name or phrase to search. Never claim you cannot search the web.'
-    );
-  }
-
   const messages = [{ role: 'system', content: systemParts.join('\n\n') }];
 
-  // Rotating diverse few-shot example so Qwen varies emojis and uses rich formatting
+  // Rotating diverse few-shot example so replies vary emojis and use rich formatting
   const emojiMode = personalization.emojiMode || 'natural';
   if (emojiMode !== 'off') {
     const ex = FORMATTING_EXAMPLES[formattingExampleIdx % FORMATTING_EXAMPLES.length];
@@ -1323,22 +1335,10 @@ function buildApiMessages(history, searchResults, searchWasRun = false) {
     );
   }
 
+  // Always send clean string content (prevents `messages[N].content must be a string` on text models)
   const recent = history.slice(-10);
-  // Only attach raw images on the latest user turn so follow-ups stay fast
-  const lastUserIdx = recent.reduce((idx, m, i) => (m.role === 'user' ? i : idx), -1);
-  for (let i = 0; i < recent.length; i++) {
-    const msg = recent[i];
-    if (i === lastUserIdx && msg.role === 'user' && Array.isArray(msg.images) && msg.images.length > 0) {
-      messages.push({
-        role: 'user',
-        content: [
-          { type: 'text', text: msg.content || 'Analyze this image briefly and clearly.' },
-          ...msg.images.map((url) => ({ type: 'image_url', image_url: { url } }))
-        ]
-      });
-    } else {
-      messages.push({ role: msg.role, content: msg.content });
-    }
+  for (const msg of recent) {
+    messages.push({ role: msg.role, content: String(msg.content || '') });
   }
   return messages;
 }
@@ -1490,12 +1490,12 @@ async function handleSend(event) {
   if (isGenerating) return;
   closeAllMenus();
 
-  let text = promptInput.value.trim();
-  const images = [...pendingImages];
-  if (!text && images.length === 0) return;
+  const text = promptInput.value.trim();
+  const images = [];
+  if (!text) return;
 
   const rememberMatch = text.match(/^\s*(?:remember|save to memory)\s*[:,-]?\s*(.+)$/i);
-  if (rememberMatch && images.length === 0) {
+  if (rememberMatch) {
     if (!isSignedInUser(currentUser)) {
       showToast('Sign in to save memories');
       return;
@@ -1508,24 +1508,8 @@ async function handleSend(event) {
     return;
   }
 
-  let useSearch = webSearchEnabled;
-  let effectiveSearchQuery = text;
-  const isFollowUpSearchCmd = /^(?:search|search it|search that|search online|search the web|look it up|look that up|check online|google it|find online|verify online)[.!?]*$/i.test(text);
-
-  if (/^\/search\s+/i.test(text)) {
-    useSearch = true;
-    text = text.replace(/^\/search\s+/i, '').trim();
-    effectiveSearchQuery = text;
-  } else if (isFollowUpSearchCmd) {
-    useSearch = true;
-    const prevChat = getActiveChat();
-    const prevUser = prevChat
-      ? [...(prevChat.messages || [])].reverse().find((m) => m.role === 'user' && m.content?.trim())
-      : null;
-    effectiveSearchQuery = prevUser ? prevUser.content.trim() : text;
-  } else if (!useSearch && images.length === 0 && shouldAutoSearch(text)) {
-    useSearch = true;
-  }
+  const useSearch = false;
+  const effectiveSearchQuery = text;
 
   const displayText = text || 'Analyze this image.';
   let chat = getActiveChat();
@@ -1667,27 +1651,34 @@ tabLogin.addEventListener('click', () => setAuthTab('login'));
 authForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   const email = authEmail.value.trim().toLowerCase();
-  const password = authPassword.value;
-  if (!email || !password) return;
+  if (!email) return;
+  authFeedback.classList.remove('is-success');
   authFeedback.textContent = '';
   setAuthBusy(true);
   try {
     const fbAuth = await waitForFirebaseAuth();
-    const profile = authMode === 'signup'
-      ? await fbAuth.signUpWithEmail(email, password)
-      : await fbAuth.signInWithEmail(email, password);
-    enterWorkspace(profile);
+    await fbAuth.sendEmailLink(email);
+    authFeedback.classList.add('is-success');
+    authFeedback.textContent = `Check your email! We sent a sign-in link to ${email}.`;
   } catch (err) {
-    authFeedback.textContent = window.AnipathiAuth?.formatAuthError ? window.AnipathiAuth.formatAuthError(err) : (err?.message || 'Sign-in failed.');
-  } finally { setAuthBusy(false); }
+    authFeedback.textContent = window.AnipathiAuth?.formatAuthError
+      ? window.AnipathiAuth.formatAuthError(err)
+      : (err?.message || 'Could not send sign-in link.');
+  } finally {
+    setAuthBusy(false);
+  }
 });
-skipAuthBtn.addEventListener('click', () => { authFeedback.textContent = ''; enterWorkspace({ name: 'Guest', email: '', provider: 'guest' }); });
+skipAuthBtn.addEventListener('click', () => {
+  authFeedback.textContent = '';
+  enterWorkspace({ name: 'Guest', email: '', provider: 'guest' }, { showSplash: true });
+});
+
 googleSignInBtn.addEventListener('click', async () => {
   authFeedback.textContent = '';
   setAuthBusy(true);
   try {
     const fbAuth = await waitForFirebaseAuth();
-    enterWorkspace(await fbAuth.signInWithGoogle());
+    enterWorkspace(await fbAuth.signInWithGoogle(), { showSplash: true });
   } catch (err) {
     authFeedback.textContent = window.AnipathiAuth?.formatAuthError ? window.AnipathiAuth.formatAuthError(err) : (err?.message || 'Google sign-in failed.');
   } finally { setAuthBusy(false); }
@@ -1723,6 +1714,12 @@ accountMenuBtn.addEventListener('click', (e) => {
 menuProfileBtn.addEventListener('click', () => openSettingsPage('account'));
 menuPersonalizationBtn.addEventListener('click', () => openSettingsPage('personalization'));
 menuMemoryBtn.addEventListener('click', () => openSettingsPage('memory'));
+menuThemeBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const willShow = themeSubmenu.classList.contains('is-hidden');
+  themeSubmenu.classList.toggle('is-hidden', !willShow);
+  menuThemeBtn.setAttribute('aria-expanded', String(willShow));
+});
 openSettingsMenuBtn.addEventListener('click', () => openSettingsPage('general'));
 topbarSettingsBtn.addEventListener('click', () => openSettingsPage('general'));
 signOutBtn.addEventListener('click', logOut);
@@ -1777,9 +1774,38 @@ safeModeToggle.addEventListener('change', () => { settings.safeMode = safeModeTo
 quietHoursToggle.addEventListener('change', () => { settings.quietHours = quietHoursToggle.checked; saveJSON(STORAGE_KEYS.settings, settings); });
 languageSelect.addEventListener('change', () => { settings.language = languageSelect.value; saveJSON(STORAGE_KEYS.settings, settings); showToast('Language updated'); });
 sendKeySelect.addEventListener('change', () => { settings.sendKey = sendKeySelect.value; saveJSON(STORAGE_KEYS.settings, settings); });
-autoSearchToggle.addEventListener('change', () => { settings.autoSearch = autoSearchToggle.checked; saveJSON(STORAGE_KEYS.settings, settings); });
+if (autoSearchToggle) autoSearchToggle.addEventListener('change', () => { settings.autoSearch = false; saveJSON(STORAGE_KEYS.settings, settings); });
 autoThinkToggle.addEventListener('change', () => { settings.autoThink = autoThinkToggle.checked; saveJSON(STORAGE_KEYS.settings, settings); });
-fontSizeSelect.addEventListener('change', () => { settings.fontSize = fontSizeSelect.value; saveJSON(STORAGE_KEYS.settings, settings); applyAppearance(); });
+fontSizeSelect.addEventListener('change', () => {
+  settings.fontSize = fontSizeSelect.value;
+  saveJSON(STORAGE_KEYS.settings, settings);
+  applyAppearance();
+  showToast(`Text size: ${settings.fontSize}`);
+});
+if (themeSelect) {
+  themeSelect.addEventListener('change', () => {
+    settings.theme = themeSelect.value || 'system';
+    saveJSON(STORAGE_KEYS.settings, settings);
+    applyAppearance();
+    showToast(`Theme: ${settings.theme.charAt(0).toUpperCase() + settings.theme.slice(1)}`);
+  });
+}
+document.querySelectorAll('.theme-option-btn').forEach((btn) => {
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    settings.theme = btn.getAttribute('data-theme-option') || 'system';
+    saveJSON(STORAGE_KEYS.settings, settings);
+    applyAppearance();
+    themeSubmenu.classList.add('is-hidden');
+    menuThemeBtn.setAttribute('aria-expanded', 'false');
+    showToast(`Theme: ${settings.theme.charAt(0).toUpperCase() + settings.theme.slice(1)}`);
+  });
+});
+if (window.matchMedia) {
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    if ((settings.theme || 'system') === 'system') applyAppearance();
+  });
+}
 voiceLangSelect.addEventListener('change', () => { settings.voiceLang = voiceLangSelect.value; saveJSON(STORAGE_KEYS.settings, settings); });
 autoSpeakToggle.addEventListener('change', () => { settings.autoSpeak = autoSpeakToggle.checked; saveJSON(STORAGE_KEYS.settings, settings); });
 savePersonalizationBtn.addEventListener('click', () => {
@@ -1829,19 +1855,21 @@ saveConnectionBtn.addEventListener('click', () => {
 });
 
 // Composer plus popover
-plusMenuBtn.addEventListener('click', (e) => {
-  e.stopPropagation();
-  const isOpen = !plusPopover.classList.contains('is-hidden');
-  closeAllMenus();
-  plusPopover.classList.toggle('is-hidden', isOpen);
-  plusMenuBtn.setAttribute('aria-expanded', String(!isOpen));
-});
-attachBtn.addEventListener('click', () => { closeAllMenus(); imageInput.click(); });
-menuSearchToggleBtn.addEventListener('click', () => { webSearchEnabled = !webSearchEnabled; updateSearchButton(); closeAllMenus(); promptInput.focus(); });
-plusSettingsBtn.addEventListener('click', () => openSettingsPage('general'));
-searchToggleBtn.addEventListener('click', () => { webSearchEnabled = !webSearchEnabled; updateSearchButton(); });
-thinkingToggleBtn.addEventListener('click', () => { settings.enableThinking = !settings.enableThinking; saveJSON(STORAGE_KEYS.settings, settings); updateThinkingButton(); });
-imageInput.addEventListener('change', async () => { await addImageFiles(imageInput.files); imageInput.value = ''; });
+if (plusMenuBtn && plusPopover) {
+  plusMenuBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = !plusPopover.classList.contains('is-hidden');
+    closeAllMenus();
+    plusPopover.classList.toggle('is-hidden', isOpen);
+    plusMenuBtn.setAttribute('aria-expanded', String(!isOpen));
+  });
+}
+if (attachBtn && imageInput) attachBtn.addEventListener('click', () => { closeAllMenus(); imageInput.click(); });
+if (menuSearchToggleBtn) menuSearchToggleBtn.addEventListener('click', () => { closeAllMenus(); });
+if (plusSettingsBtn) plusSettingsBtn.addEventListener('click', () => openSettingsPage('general'));
+if (searchToggleBtn) searchToggleBtn.addEventListener('click', () => {});
+if (thinkingToggleBtn) thinkingToggleBtn.addEventListener('click', () => { settings.enableThinking = !settings.enableThinking; saveJSON(STORAGE_KEYS.settings, settings); updateThinkingButton(); });
+if (imageInput) imageInput.addEventListener('change', async () => { await addImageFiles(imageInput.files); imageInput.value = ''; });
 promptInput.addEventListener('input', autoResizePrompt);
 promptInput.addEventListener('keydown', (e) => {
   const mode = settings.sendKey || 'enter';
@@ -1872,11 +1900,7 @@ emptySuggestions.querySelectorAll('.suggestion-row').forEach((btn) => {
   });
 });
 
-let dragDepth = 0;
-chatShell.addEventListener('dragenter', (e) => { if (!e.dataTransfer?.types?.includes('Files')) return; e.preventDefault(); dragDepth++; dropOverlay.classList.remove('is-hidden'); });
-chatShell.addEventListener('dragover', (e) => { if (!e.dataTransfer?.types?.includes('Files')) return; e.preventDefault(); });
-chatShell.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (dragDepth === 0) dropOverlay.classList.add('is-hidden'); });
-chatShell.addEventListener('drop', async (e) => { e.preventDefault(); dragDepth = 0; dropOverlay.classList.add('is-hidden'); if (e.dataTransfer?.files?.length) await addImageFiles(e.dataTransfer.files); });
+// Drag-and-drop images disabled in Anipathi 1.0 (coming in 1.1)
 
 stopBtn.addEventListener('click', () => { if (activeAbortController) activeAbortController.abort(); });
 composerForm.addEventListener('submit', handleSend);
@@ -1907,6 +1931,18 @@ if (currentUser && currentUser.provider === 'guest') {
 
 function attachFirebaseAuthObserver() {
   if (!window.AnipathiAuth?.onAuthChange) return;
+  if (window.AnipathiAuth.completeEmailLinkSignIn) {
+    window.AnipathiAuth.completeEmailLinkSignIn()
+      .then((profile) => {
+        if (profile) enterWorkspace(profile, { showSplash: true });
+      })
+      .catch((err) => {
+        authFeedback.classList.remove('is-success');
+        authFeedback.textContent = window.AnipathiAuth?.formatAuthError
+          ? window.AnipathiAuth.formatAuthError(err)
+          : (err?.message || 'Could not complete email sign-in.');
+      });
+  }
   window.AnipathiAuth.onAuthChange((fbUser) => {
     if (fbUser) enterWorkspace(fbUser);
     else if (isSignedInUser(currentUser)) {
