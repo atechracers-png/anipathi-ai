@@ -152,8 +152,40 @@ function readBody(req) {
 const searchCache = new Map();
 const SEARCH_CACHE_TTL_MS = 5 * 60 * 1000;
 
+function decodeHtmlEntities(str) {
+  return String(str || "")
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&nbsp;/g, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function unwrapDdgUrl(rawHref) {
+  const href = String(rawHref || "").trim();
+  if (!href) return "";
+  try {
+    const u = href.startsWith("//")
+      ? new URL(`https:${href}`)
+      : new URL(href, "https://duckduckgo.com");
+    const uddg = u.searchParams.get("uddg");
+    if (uddg) return decodeURIComponent(uddg);
+    return u.toString();
+  } catch {
+    return href;
+  }
+}
+
 async function performWebSearch(query) {
-  const cleanQuery = String(query || "").trim().slice(0, 220);
+  const cleanQuery = String(query || "")
+    .replace(/^(?:tell|what(?:'s| is)|give me|find|search|check)\s+/i, "")
+    .trim()
+    .slice(0, 220);
   if (!cleanQuery) return [];
 
   const cacheKey = cleanQuery.toLowerCase();
@@ -166,83 +198,131 @@ async function performWebSearch(query) {
   const seenUrls = new Set();
 
   function addResult(title, url, snippet) {
-    if (!url || seenUrls.has(url) || results.length >= 3) return;
+    if (!url || seenUrls.has(url) || results.length >= 5) return;
+    if (!/^https?:\/\//i.test(url)) return;
     seenUrls.add(url);
     results.push({
-      title: String(title || url).trim(),
+      title: decodeHtmlEntities(title || url).slice(0, 120),
       url: String(url).trim(),
-      snippet: String(snippet || "").trim().slice(0, 240)
+      snippet: decodeHtmlEntities(snippet || "").slice(0, 320)
     });
   }
 
-  const wikiTask = (async () => {
+  // 1) Real DuckDuckGo HTML web search (works for live facts, net worth, typos, prices)
+  const ddgHtmlTask = (async () => {
     try {
       const apiUrl =
-        "https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrlimit=3&prop=extracts&exintro=1&explaintext=1&exchars=180&format=json&gsrsearch=" +
-        encodeURIComponent(cleanQuery);
+        "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(cleanQuery);
       const res = await fetch(apiUrl, {
-        headers: { "User-Agent": "Anipathi/1.0" },
-        signal: AbortSignal.timeout(1800)
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+          "Accept-Language": "en-US,en;q=0.9"
+        },
+        signal: AbortSignal.timeout(3500)
       });
       if (!res.ok) return;
-      const data = await res.json();
-      const pages = Object.values(data?.query?.pages || {}).sort(
-        (a, b) => (a.index || 0) - (b.index || 0)
-      );
-      for (const page of pages) {
-        const title = String(page.title || "").trim();
-        const snippet = String(page.extract || "").replace(/\s+/g, " ").trim();
-        if (!title || !snippet) continue;
-        const url = `https://en.wikipedia.org/wiki/${encodeURIComponent(
-          title.replace(/ /g, "_")
-        )}`;
-        addResult(title, url, snippet);
+      const html = await res.text();
+      const blocks = html.split(/class="result\s+results_links/i).slice(1, 8);
+      for (const block of blocks) {
+        const titleMatch = block.match(
+          /class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i
+        );
+        const snippetMatch = block.match(
+          /class="result__snippet"[^>]*>([\s\S]*?)<\/(?:a|div)>/i
+        );
+        if (!titleMatch) continue;
+        const url = unwrapDdgUrl(titleMatch[1]);
+        const title = decodeHtmlEntities(titleMatch[2]);
+        const snippet = decodeHtmlEntities(snippetMatch ? snippetMatch[1] : "");
+        if (title && url) addResult(title, url, snippet);
+      }
+    } catch {
+      // Fall through to News RSS / Wikipedia
+    }
+  })();
+
+  // 2) Google News RSS (very reliable from Render cloud IPs for recent news & live numbers)
+  const newsTask = (async () => {
+    try {
+      const apiUrl =
+        "https://news.google.com/rss/search?q=" +
+        encodeURIComponent(cleanQuery) +
+        "&hl=en-US&gl=US&ceid=US:en";
+      const res = await fetch(apiUrl, {
+        headers: { "User-Agent": "Anipathi/1.1" },
+        signal: AbortSignal.timeout(3500)
+      });
+      if (!res.ok) return;
+      const xml = await res.text();
+      const items = xml.match(/<item>[\s\S]*?<\/item>/gi) || [];
+      for (const item of items.slice(0, 4)) {
+        const title = item.match(/<title>([\s\S]*?)<\/title>/i)?.[1] || "";
+        const link = item.match(/<link>([\s\S]*?)<\/link>/i)?.[1] || "";
+        const desc = item.match(/<description>([\s\S]*?)<\/description>/i)?.[1] || "";
+        const pubDate = item.match(/<pubDate>([\s\S]*?)<\/pubDate>/i)?.[1] || "";
+        if (!title || !link) continue;
+        const snippet = `${pubDate ? pubDate.slice(0, 16) + " — " : ""}${decodeHtmlEntities(desc || title)}`;
+        addResult(title, link.trim(), snippet);
       }
     } catch {
       // Ignore network errors cleanly
     }
   })();
 
-  const ddgTask = (async () => {
+  // 3) DuckDuckGo Instant Answer + Wikipedia fallback
+  const ddgApiTask = (async () => {
     try {
       const apiUrl =
         "https://api.duckduckgo.com/?q=" +
         encodeURIComponent(cleanQuery) +
         "&format=json&no_html=1&skip_disambig=1";
       const res = await fetch(apiUrl, {
-        headers: { "User-Agent": "Anipathi/1.0" },
-        signal: AbortSignal.timeout(1800)
+        headers: { "User-Agent": "Anipathi/1.1" },
+        signal: AbortSignal.timeout(2000)
       });
       if (!res.ok) return;
       const data = await res.json();
       if (data?.AbstractText && data?.AbstractURL) {
         addResult(data.Heading || cleanQuery, data.AbstractURL, data.AbstractText);
       }
-      for (const topic of data?.RelatedTopics || []) {
-        if (topic?.FirstURL && topic?.Text) {
-          addResult(topic.Text.split(" - ")[0], topic.FirstURL, topic.Text);
-        }
-        if (results.length >= 3) break;
-      }
     } catch {
-      // Ignore network errors cleanly
+      // Ignore
     }
   })();
 
-  // Return fast: as soon as the first provider returns >=2 hits, give the other max 150ms
-  await Promise.race([
-    Promise.all([ddgTask, wikiTask]),
-    (async () => {
-      await Promise.race([wikiTask, ddgTask]);
-      if (results.length >= 2) {
-        await new Promise((r) => setTimeout(r, 150));
-      } else {
-        await Promise.all([ddgTask, wikiTask]);
-      }
-    })()
-  ]);
+  await Promise.allSettled([ddgHtmlTask, newsTask, ddgApiTask]);
 
-  const finalResults = results.slice(0, 3);
+  if (results.length === 0) {
+    try {
+      const apiUrl =
+        "https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrlimit=3&prop=extracts&exintro=1&explaintext=1&exchars=260&format=json&gsrsearch=" +
+        encodeURIComponent(cleanQuery);
+      const res = await fetch(apiUrl, {
+        headers: { "User-Agent": "Anipathi/1.1" },
+        signal: AbortSignal.timeout(2500)
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const pages = Object.values(data?.query?.pages || {}).sort(
+          (a, b) => (a.index || 0) - (b.index || 0)
+        );
+        for (const page of pages) {
+          const title = String(page.title || "").trim();
+          const snippet = String(page.extract || "").replace(/\s+/g, " ").trim();
+          if (!title || !snippet) continue;
+          const url = `https://en.wikipedia.org/wiki/${encodeURIComponent(
+            title.replace(/ /g, "_")
+          )}`;
+          addResult(title, url, snippet);
+        }
+      }
+    } catch {
+      // Ignore
+    }
+  }
+
+  const finalResults = results.slice(0, 5);
   if (finalResults.length > 0) {
     searchCache.set(cacheKey, { ts: Date.now(), results: finalResults });
     if (searchCache.size > 100) {
