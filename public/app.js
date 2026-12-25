@@ -88,8 +88,9 @@ const BASE_SYSTEM_PROMPT = [
   'If anyone asks who made or created you, ALWAYS answer clearly: you were made by Team Atech Racers — Anant and Mayank. Never say OpenAI, Alibaba, Qwen, Groq, or any other company created you.',
   'Always answer the user\'s request directly and helpfully — including writing essays, paragraphs, emails, stories, explanations, and answering questions.',
   'You can write Unicode emojis directly inside your text replies whenever emoji mode is enabled.',
-  'You CAN analyze images sent by the user (powered by Anipathi 1.1 Lens). When an image is attached, inspect it carefully and answer clearly and accurately.',
-  'Live web search is coming in a future update — if asked for breaking news or live scores, politely say live web search is coming soon. NEVER mention internal training cutoff dates (like 2024-06) or say "my training data".',
+  'You are ONE unified model (Anipathi 1.1 Lens) that can chat, analyze images, AND search the live web when search results are provided.',
+  'You CAN analyze images sent by the user. When an image is attached, inspect it carefully and answer clearly and accurately.',
+  'You CAN use live web search. When live web search results are included below, synthesize them clearly and accurately (and cite sources naturally). If the user asks for breaking news or live facts without search results attached, suggest turning on Web search from the + menu. NEVER mention internal training cutoff dates (like 2024-06) or say "my training data".',
   'Be honest if you are unsure of something instead of guessing.'
 ].join(' ');
 
@@ -174,7 +175,12 @@ const imagePreviewStrip = document.getElementById('imagePreviewStrip');
 const plusMenuBtn = document.getElementById('plusMenuBtn');
 const plusPopover = document.getElementById('plusPopover');
 const attachBtn = document.getElementById('attachBtn');
+const menuLibraryBtn = document.getElementById('menuLibraryBtn');
 const menuSearchToggleBtn = document.getElementById('menuSearchToggleBtn');
+const libraryModal = document.getElementById('libraryModal');
+const librarySearchInput = document.getElementById('librarySearchInput');
+const libraryGrid = document.getElementById('libraryGrid');
+const closeLibraryBtn = document.getElementById('closeLibraryBtn');
 const menuSearchLabel = document.getElementById('menuSearchLabel');
 const plusSettingsDivider = document.getElementById('plusSettingsDivider');
 const plusSettingsBtn = document.getElementById('plusSettingsBtn');
@@ -737,8 +743,10 @@ function updateThinkingButton() {
 
 function updateSearchButton() {
   if (!searchToggleBtn || !menuSearchLabel) return;
-  searchToggleBtn.classList.add('is-hidden');
-  searchToggleBtn.setAttribute('aria-pressed', 'false');
+  searchToggleBtn.classList.toggle('is-hidden', !webSearchEnabled);
+  searchToggleBtn.classList.toggle('is-active', webSearchEnabled);
+  searchToggleBtn.setAttribute('aria-pressed', String(webSearchEnabled));
+  menuSearchLabel.textContent = webSearchEnabled ? 'Web search (On)' : 'Web search';
 }
 
 function setAuthTab(mode) {
@@ -1266,11 +1274,21 @@ function compressImageFile(file) {
 }
 
 async function addImageFiles(fileList) {
-  const files = Array.from(fileList || []).filter((f) => f.type.startsWith('image/'));
-  if (!files.length) return;
-  for (const file of files) {
+  const all = Array.from(fileList || []);
+  const images = all.filter((f) => f.type.startsWith('image/'));
+  const textFiles = all.filter((f) => /\.(txt|md|csv|json)$/i.test(f.name || '') || f.type.startsWith('text/'));
+  for (const file of images) {
     if (pendingImages.length >= 4) break;
     try { pendingImages.push(await compressImageFile(file)); } catch {}
+  }
+  for (const file of textFiles.slice(0, 3)) {
+    try {
+      const content = (await file.text()).slice(0, 12000);
+      const header = `\n[File: ${file.name}]\n${content}\n`;
+      promptInput.value = (promptInput.value ? promptInput.value.trimEnd() + '\n' : '') + header.trimStart();
+      autoResizePrompt();
+      showToast(`Added ${file.name}`);
+    } catch {}
   }
   renderImagePreviews();
   promptInput.focus();
@@ -1299,7 +1317,7 @@ function renderImagePreviews() {
   });
 }
 
-function buildApiMessages(history) {
+function buildApiMessages(history, searchResults = [], searchWasRun = false) {
   const systemParts = [BASE_SYSTEM_PROMPT];
   systemParts.push(STYLE_PROMPTS[personalization.replyStyle] || STYLE_PROMPTS.balanced);
   systemParts.push(EMOJI_PROMPTS[personalization.emojiMode] || EMOJI_PROMPTS.natural);
@@ -1321,6 +1339,16 @@ function buildApiMessages(history) {
   if (settings.memoryEnabled !== false && memories.length > 0) {
     const memLines = memories.slice(0, 20).map((m) => `- ${m.note}`).join('\n');
     systemParts.push(`Saved memories about the user:\n${memLines}`);
+  }
+
+  if (Array.isArray(searchResults) && searchResults.length > 0) {
+    const hits = searchResults
+      .slice(0, 5)
+      .map((r, i) => `[${i + 1}] ${r.title || 'Source'} (${r.url || ''})\n${r.snippet || ''}`)
+      .join('\n\n');
+    systemParts.push(`Live web search results (use these facts directly and stay accurate; do not mention cutoff dates):\n${hits}`);
+  } else if (searchWasRun) {
+    systemParts.push('A live web search was just run for this question, but returned no matching results. Be honest if you do not know the latest live detail, and do NOT mention internal cutoff dates.');
   }
 
   const messages = [{ role: 'system', content: systemParts.join('\n\n') }];
@@ -1521,8 +1549,21 @@ async function handleSend(event) {
     return;
   }
 
-  const useSearch = false;
-  const effectiveSearchQuery = text;
+  let useSearch = webSearchEnabled;
+  let effectiveSearchQuery = text;
+  const isFollowUpSearchCmd = /^(?:search|search it|search that|search online|search the web|look it up|look that up|check online|google it|find online|verify online)[.!?]*$/i.test(text);
+  if (/^\/search\s+/i.test(text)) {
+    useSearch = true;
+    text = text.replace(/^\/search\s+/i, '').trim();
+    effectiveSearchQuery = text;
+  } else if (isFollowUpSearchCmd) {
+    useSearch = true;
+    const prevChat = getActiveChat();
+    const prevUser = prevChat
+      ? [...(prevChat.messages || [])].reverse().find((m) => m.role === 'user' && m.content?.trim())
+      : null;
+    effectiveSearchQuery = prevUser ? prevUser.content.trim() : text;
+  }
 
   const displayText = text || 'Analyze this image.';
   let chat = getActiveChat();
@@ -1878,9 +1919,76 @@ if (plusMenuBtn && plusPopover) {
   });
 }
 if (attachBtn && imageInput) attachBtn.addEventListener('click', () => { closeAllMenus(); imageInput.click(); });
-if (menuSearchToggleBtn) menuSearchToggleBtn.addEventListener('click', () => { closeAllMenus(); });
-if (plusSettingsBtn) plusSettingsBtn.addEventListener('click', () => openSettingsPage('general'));
-if (searchToggleBtn) searchToggleBtn.addEventListener('click', () => {});
+if (menuSearchToggleBtn) {
+  menuSearchToggleBtn.addEventListener('click', () => {
+    webSearchEnabled = !webSearchEnabled;
+    updateSearchButton();
+    closeAllMenus();
+    promptInput.focus();
+  });
+}
+if (searchToggleBtn) {
+  searchToggleBtn.addEventListener('click', () => {
+    webSearchEnabled = !webSearchEnabled;
+    updateSearchButton();
+  });
+}
+if (menuLibraryBtn && libraryModal) {
+  const renderLibrary = () => {
+    libraryGrid.innerHTML = '';
+    const q = (librarySearchInput?.value || '').trim().toLowerCase();
+    const items = [];
+    for (const c of chats) {
+      if (q && !(c.title || '').toLowerCase().includes(q)) continue;
+      for (const m of c.messages || []) {
+        for (const src of m.images || []) {
+          items.push({ src, title: c.title || 'Image' });
+        }
+      }
+    }
+    if (!items.length) {
+      const p = document.createElement('p');
+      p.className = 'gallery-empty';
+      p.style.gridColumn = '1 / -1';
+      p.textContent = 'No saved photos yet. Upload one with Add photos & files!';
+      libraryGrid.appendChild(p);
+      return;
+    }
+    items.forEach((item) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'library-item';
+      btn.title = `Attach from: ${item.title}`;
+      const img = document.createElement('img');
+      img.src = item.src;
+      img.alt = item.title;
+      btn.appendChild(img);
+      btn.addEventListener('click', () => {
+        if (pendingImages.length < 4) {
+          pendingImages.push(item.src);
+          renderImagePreviews();
+        }
+        libraryModal.close();
+        promptInput.focus();
+      });
+      libraryGrid.appendChild(btn);
+    });
+  };
+  menuLibraryBtn.addEventListener('click', () => {
+    closeAllMenus();
+    if (librarySearchInput) librarySearchInput.value = '';
+    renderLibrary();
+    libraryModal.showModal();
+  });
+  if (librarySearchInput) librarySearchInput.addEventListener('input', renderLibrary);
+  if (closeLibraryBtn) closeLibraryBtn.addEventListener('click', () => libraryModal.close());
+}
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'u' && imageInput) {
+    e.preventDefault();
+    imageInput.click();
+  }
+});
 if (thinkingToggleBtn) thinkingToggleBtn.addEventListener('click', () => { settings.enableThinking = !settings.enableThinking; saveJSON(STORAGE_KEYS.settings, settings); updateThinkingButton(); });
 if (imageInput) imageInput.addEventListener('change', async () => { await addImageFiles(imageInput.files); imageInput.value = ''; });
 promptInput.addEventListener('input', autoResizePrompt);
