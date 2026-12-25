@@ -89,6 +89,7 @@ const BASE_SYSTEM_PROMPT = [
   'Always answer the user\'s request directly and helpfully — including writing essays, paragraphs, emails, stories, explanations, and answering questions.',
   'You can write Unicode emojis directly inside your text replies whenever emoji mode is enabled.',
   'You CAN analyze images sent by the user (powered by Anipathi 1.1 Lens). When an image is attached, inspect it carefully and answer clearly and accurately.',
+  'Live web search is coming in a future update — if asked for breaking news or live scores, politely say live web search is coming soon. NEVER mention internal training cutoff dates (like 2024-06) or say "my training data".',
   'Be honest if you are unsure of something instead of guessing.'
 ].join(' ');
 
