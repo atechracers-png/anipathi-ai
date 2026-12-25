@@ -2128,7 +2128,7 @@ function closeWhatsNewPopup() {
   localStorage.setItem('anipathi_seen_popup_1_1_lens', '1');
 }
 
-if (releasePill && localStorage.getItem('anipathi_dismiss_1_1_lens') === '1') {
+if (releasePill && localStorage.getItem('anipathi_dismiss_1_1_lens_v2') === '1') {
   releasePill.classList.add('is-hidden');
 }
 if (releasePill) {
@@ -2147,7 +2147,7 @@ if (dismissReleaseBtn && releasePill) {
   dismissReleaseBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     releasePill.classList.add('is-hidden');
-    localStorage.setItem('anipathi_dismiss_1_1_lens', '1');
+    localStorage.setItem('anipathi_dismiss_1_1_lens_v2', '1');
   });
 }
 if (closeWhatsNewBtn) closeWhatsNewBtn.addEventListener('click', closeWhatsNewPopup);

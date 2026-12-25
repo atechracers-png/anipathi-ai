@@ -2520,12 +2520,37 @@ body.font-large .composer-input { font-size: 1.06rem; }
 
 /* ---------- Release Pill Clickable ---------- */
 .release-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   cursor: pointer;
-  transition: transform 0.15s ease, border-color 0.15s ease;
+  padding: 6px 10px 6px 7px;
+  margin-bottom: 14px;
+  border-radius: 999px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--border, rgba(37, 37, 37, 0.14));
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+  font-size: 0.84rem;
+  color: var(--charcoal, #252525);
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.release-pill-logo {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  border-radius: 50%;
+}
+
+.release-arrow {
+  color: var(--copper, #B8734F);
+  font-weight: 700;
+  font-size: 0.9rem;
 }
 
 .release-pill:hover {
   border-color: var(--copper, #B8734F);
+  box-shadow: 0 4px 14px rgba(184, 115, 79, 0.16);
   transform: translateY(-1px);
 }
 
