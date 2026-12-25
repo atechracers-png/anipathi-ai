@@ -9,7 +9,7 @@ const LLAMA_URL = process.env.LLAMA_URL || "http://127.0.0.1:8080";
 const CLOUD_AI_ENDPOINT = String(process.env.AI_ENDPOINT || "").trim();
 const CLOUD_AI_API_KEY = String(process.env.AI_API_KEY || "").trim();
 const CLOUD_VISION_MODEL = String(
-  process.env.VISION_MODEL || "meta-llama/llama-4-scout-17b-16e-instruct"
+  process.env.VISION_MODEL || "qwen/qwen3.8-27b"
 ).trim();
 const ALLOWED_ORIGINS = new Set(
   String(
