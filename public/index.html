@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Anipathi</title>
   <link rel="icon" type="image/png" href="./anipathi-logo.png" />
-  <link rel="stylesheet" href="./style.css?v=12" />
+  <link rel="stylesheet" href="./style.css?v=13" />
 </head>
 <body>
   <!-- Smooth Startup Splash Screen -->
@@ -210,10 +210,17 @@
       <div id="messagesList" class="messages-list">
         <div id="emptyState" class="empty-state">
           <div id="releasePill" class="release-pill" role="button" tabindex="0" title="See what's new in Anipathi 1.1 Lens">
-            <img src="./anipathi-logo.png" alt="" class="release-pill-logo" />
-            <span class="release-badge">NEW</span>
-            <span class="release-text"><strong>Anipathi 1.1 Lens</strong> — Talk, Analyze &amp; Search in one</span>
-            <span class="release-arrow" aria-hidden="true">→</span>
+            <div class="release-pill-icon">
+              <img src="./anipathi-logo.png" alt="Anipathi" />
+            </div>
+            <div class="release-pill-body">
+              <div class="release-pill-top">
+                <span class="release-badge">NEW</span>
+                <strong>Meet Anipathi 1.1 Lens</strong>
+              </div>
+              <div class="release-pill-sub">Talk · Analyze images · Live web search</div>
+            </div>
+            <span class="release-cta">Explore <span aria-hidden="true">→</span></span>
             <button id="dismissReleaseBtn" type="button" class="release-dismiss" aria-label="Dismiss announcement">×</button>
           </div>
           <h2 id="emptyGreeting" class="empty-title">Ready when you are.</h2>
@@ -814,6 +821,6 @@
 
   <script src="./config.js?v=6"></script>
   <script type="module" src="./firebase-auth.js?v=6"></script>
-  <script src="./app.js?v=12"></script>
+  <script src="./app.js?v=13"></script>
 </body>
 </html>
