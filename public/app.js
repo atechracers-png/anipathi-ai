@@ -88,7 +88,7 @@ const BASE_SYSTEM_PROMPT = [
   'If anyone asks who made or created you, ALWAYS answer clearly: you were made by Team Atech Racers — Anant and Mayank. Never say OpenAI, Alibaba, Qwen, Groq, or any other company created you.',
   'Always answer the user\'s request directly and helpfully — including writing essays, paragraphs, emails, stories, explanations, and answering questions.',
   'You can write Unicode emojis directly inside your text replies whenever emoji mode is enabled.',
-  'Live web search and image analysis are NOT available in this version yet (they are coming in Anipathi 1.1). Do not claim you can browse the web or see images, and never invent live facts.',
+  'You CAN analyze images sent by the user (powered by Anipathi 1.1 Lens). When an image is attached, inspect it carefully and answer clearly and accurately.',
   'Be honest if you are unsure of something instead of guessing.'
 ].join(' ');
 
@@ -1335,10 +1335,22 @@ function buildApiMessages(history) {
     );
   }
 
-  // Always send clean string content (prevents `messages[N].content must be a string` on text models)
+  // Attach raw images ONLY on the latest user turn so follow-ups stay fast and text-only
   const recent = history.slice(-10);
-  for (const msg of recent) {
-    messages.push({ role: msg.role, content: String(msg.content || '') });
+  const lastUserIdx = recent.reduce((idx, m, i) => (m.role === 'user' ? i : idx), -1);
+  for (let i = 0; i < recent.length; i++) {
+    const msg = recent[i];
+    if (i === lastUserIdx && msg.role === 'user' && Array.isArray(msg.images) && msg.images.length > 0) {
+      messages.push({
+        role: 'user',
+        content: [
+          { type: 'text', text: String(msg.content || 'Analyze this image carefully and clearly.') },
+          ...msg.images.map((url) => ({ type: 'image_url', image_url: { url } }))
+        ]
+      });
+    } else {
+      messages.push({ role: msg.role, content: String(msg.content || '') });
+    }
   }
   return messages;
 }
@@ -1490,12 +1502,12 @@ async function handleSend(event) {
   if (isGenerating) return;
   closeAllMenus();
 
-  const text = promptInput.value.trim();
-  const images = [];
-  if (!text) return;
+  let text = promptInput.value.trim();
+  const images = [...pendingImages];
+  if (!text && images.length === 0) return;
 
   const rememberMatch = text.match(/^\s*(?:remember|save to memory)\s*[:,-]?\s*(.+)$/i);
-  if (rememberMatch) {
+  if (rememberMatch && images.length === 0) {
     if (!isSignedInUser(currentUser)) {
       showToast('Sign in to save memories');
       return;
@@ -1900,7 +1912,26 @@ emptySuggestions.querySelectorAll('.suggestion-row').forEach((btn) => {
   });
 });
 
-// Drag-and-drop images disabled in Anipathi 1.0 (coming in 1.1)
+let dragDepth = 0;
+if (dropOverlay) {
+  chatShell.addEventListener('dragenter', (e) => { if (!e.dataTransfer?.types?.includes('Files')) return; e.preventDefault(); dragDepth++; dropOverlay.classList.remove('is-hidden'); });
+  chatShell.addEventListener('dragover', (e) => { if (!e.dataTransfer?.types?.includes('Files')) return; e.preventDefault(); });
+  chatShell.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (dragDepth === 0) dropOverlay.classList.add('is-hidden'); });
+  chatShell.addEventListener('drop', async (e) => { e.preventDefault(); dragDepth = 0; dropOverlay.classList.add('is-hidden'); if (e.dataTransfer?.files?.length) await addImageFiles(e.dataTransfer.files); });
+}
+
+// Release announcement pill (Anipathi 1.1 Lens)
+const releasePill = document.getElementById('releasePill');
+const dismissReleaseBtn = document.getElementById('dismissReleaseBtn');
+if (releasePill && localStorage.getItem('anipathi_dismiss_1_1_lens') === '1') {
+  releasePill.classList.add('is-hidden');
+}
+if (dismissReleaseBtn && releasePill) {
+  dismissReleaseBtn.addEventListener('click', () => {
+    releasePill.classList.add('is-hidden');
+    localStorage.setItem('anipathi_dismiss_1_1_lens', '1');
+  });
+}
 
 stopBtn.addEventListener('click', () => { if (activeAbortController) activeAbortController.abort(); });
 composerForm.addEventListener('submit', handleSend);

@@ -8,6 +8,9 @@ const MODEL = process.env.AI_MODEL || process.env.ANIPATHI_MODEL || "qwen";
 const LLAMA_URL = process.env.LLAMA_URL || "http://127.0.0.1:8080";
 const CLOUD_AI_ENDPOINT = String(process.env.AI_ENDPOINT || "").trim();
 const CLOUD_AI_API_KEY = String(process.env.AI_API_KEY || "").trim();
+const CLOUD_VISION_MODEL = String(
+  process.env.VISION_MODEL || "meta-llama/llama-4-scout-17b-16e-instruct"
+).trim();
 const ALLOWED_ORIGINS = new Set(
   String(
     process.env.ALLOWED_ORIGINS ||
@@ -526,16 +529,42 @@ async function streamOllamaNative(req, res, targetUrl, selectedModel, body, cont
   }
 }
 
+function messagesContainImages(messages) {
+  return (messages || []).some(
+    (msg) =>
+      Array.isArray(msg?.content) &&
+      msg.content.some((part) => part?.type === "image_url" && part?.image_url?.url)
+  );
+}
+
+function flattenTextOnlyMessages(messages) {
+  return (messages || []).map((msg) => {
+    if (typeof msg?.content === "string") return msg;
+    if (Array.isArray(msg?.content)) {
+      const text = msg.content
+        .filter((p) => p?.type === "text" && p.text)
+        .map((p) => p.text)
+        .join("\n");
+      return { ...msg, content: text || "" };
+    }
+    return { ...msg, content: String(msg?.content || "") };
+  });
+}
+
 async function handleAnipathiChat(req, res, body) {
   let targetUrl;
   let selectedModel;
   let cacheKey = "";
+  const hasImages = messagesContainImages(body.messages);
 
-  // If server-side Cloud AI env vars are set (Render deployment), use them securely
+  // If server-side Cloud AI env vars are set (Render deployment), use them securely.
+  // Automatically route image requests to Groq's vision model using the SAME API key!
   if (CLOUD_AI_ENDPOINT) {
     try {
       targetUrl = resolveEndpointUrl(CLOUD_AI_ENDPOINT);
-      selectedModel = String(process.env.AI_MODEL || MODEL || "qwen");
+      selectedModel = hasImages
+        ? CLOUD_VISION_MODEL
+        : String(process.env.AI_MODEL || MODEL || "qwen");
     } catch (err) {
       return send(res, 400, { error: err.message });
     }
@@ -593,9 +622,10 @@ async function handleAnipathiChat(req, res, body) {
     headers["Authorization"] = `Bearer ${apiKey}`;
   }
 
+  const safeMessages = hasImages ? body.messages : flattenTextOnlyMessages(body.messages);
   const payload = {
     model: selectedModel,
-    messages: body.messages,
+    messages: safeMessages,
     stream: wantsStream,
     temperature: typeof body.temperature === "number" ? body.temperature : 0.65
   };
