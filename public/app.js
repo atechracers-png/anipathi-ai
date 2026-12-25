@@ -537,17 +537,44 @@ function formatAssistantHtml(rawText) {
   return out.join('') || escapeHtml(cleaned);
 }
 
-function createStatusIndicator(label) {
+function createStatusIndicator(label, sources = []) {
   const wrap = document.createElement('div');
   wrap.className = 'status-indicator';
   wrap.setAttribute('role', 'status');
   wrap.setAttribute('aria-live', 'polite');
+
+  if (label && /search|reading/i.test(label)) {
+    const globe = document.createElement('span');
+    globe.className = 'status-search-logo';
+    globe.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/></svg>';
+    wrap.appendChild(globe);
+  }
+
   if (label) {
     const text = document.createElement('strong');
     text.className = 'status-label';
     text.textContent = label;
     wrap.appendChild(text);
   }
+
+  if (Array.isArray(sources) && sources.length > 0) {
+    const stack = document.createElement('span');
+    stack.className = 'status-favicon-stack';
+    const seen = new Set();
+    sources.slice(0, 5).forEach((src) => {
+      const host = getSourceHost(src?.siteUrl || src?.url || '');
+      if (!host || host === 'news.google.com' || seen.has(host)) return;
+      seen.add(host);
+      const img = document.createElement('img');
+      img.className = 'status-favicon';
+      img.src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=32`;
+      img.alt = getSourceDisplayName(src);
+      img.onerror = () => img.remove();
+      stack.appendChild(img);
+    });
+    if (stack.children.length > 0) wrap.appendChild(stack);
+  }
+
   const dots = document.createElement('span');
   dots.className = 'status-dots';
   dots.setAttribute('aria-hidden', 'true');
@@ -1450,9 +1477,9 @@ async function runWebSearch(query, signal) {
 
 async function generateAssistantReply(chat, { useSearch, searchText, hasImages }) {
   const { row, bubble } = appendMessageRow('assistant', '');
-  const showStatus = (label) => {
+  const showStatus = (label, foundSources = searchResults) => {
     bubble.innerHTML = '';
-    bubble.appendChild(createStatusIndicator(label));
+    bubble.appendChild(createStatusIndicator(label, foundSources));
     messagesList.scrollTop = messagesList.scrollHeight;
   };
 
@@ -1473,11 +1500,15 @@ async function generateAssistantReply(chat, { useSearch, searchText, hasImages }
 
   try {
     if (useSearch && searchText) {
-      showStatus('Searching');
+      showStatus('Searching', []);
       searchResults = await runWebSearch(searchText, signal);
     }
     if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
-    showStatus(hasImages ? 'Analyzing' : (shouldThink ? 'Thinking' : ''));
+    if (searchResults.length > 0) {
+      showStatus('Searching', searchResults);
+    } else {
+      showStatus(hasImages ? 'Analyzing' : (shouldThink ? 'Thinking' : ''), []);
+    }
 
     const response = await fetch(apiUrl('/api/chat'), {
       method: 'POST',
@@ -1522,6 +1553,7 @@ async function generateAssistantReply(chat, { useSearch, searchText, hasImages }
             const { visible, insideThink } = splitThinking(rawCollected, reasoningCollected);
             if (!visible) {
               if (insideThink || reasoningCollected) showStatus('Thinking');
+              else if (searchResults.length > 0) showStatus('Searching', searchResults);
               else showStatus(hasImages ? 'Analyzing' : (shouldThink ? 'Thinking' : ''));
             } else {
               bubble.innerHTML = formatAssistantHtml(visible);
@@ -2078,17 +2110,55 @@ if (dropOverlay) {
   chatShell.addEventListener('drop', async (e) => { e.preventDefault(); dragDepth = 0; dropOverlay.classList.add('is-hidden'); if (e.dataTransfer?.files?.length) await addImageFiles(e.dataTransfer.files); });
 }
 
-// Release announcement pill (Anipathi 1.1 Lens)
+// Release announcement pill & Creative 1.1 Lens What's New popup
 const releasePill = document.getElementById('releasePill');
 const dismissReleaseBtn = document.getElementById('dismissReleaseBtn');
+const whatsNewModal = document.getElementById('whatsNewModal');
+const closeWhatsNewBtn = document.getElementById('closeWhatsNewBtn');
+const tryWhatsNewBtn = document.getElementById('tryWhatsNewBtn');
+
+function openWhatsNewPopup() {
+  if (whatsNewModal && typeof whatsNewModal.showModal === 'function' && !whatsNewModal.open) {
+    whatsNewModal.showModal();
+  }
+}
+
+function closeWhatsNewPopup() {
+  if (whatsNewModal?.open) whatsNewModal.close();
+  localStorage.setItem('anipathi_seen_popup_1_1_lens', '1');
+}
+
 if (releasePill && localStorage.getItem('anipathi_dismiss_1_1_lens') === '1') {
   releasePill.classList.add('is-hidden');
 }
+if (releasePill) {
+  releasePill.addEventListener('click', (e) => {
+    if (e.target.closest('#dismissReleaseBtn')) return;
+    openWhatsNewPopup();
+  });
+  releasePill.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openWhatsNewPopup();
+    }
+  });
+}
 if (dismissReleaseBtn && releasePill) {
-  dismissReleaseBtn.addEventListener('click', () => {
+  dismissReleaseBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
     releasePill.classList.add('is-hidden');
     localStorage.setItem('anipathi_dismiss_1_1_lens', '1');
   });
+}
+if (closeWhatsNewBtn) closeWhatsNewBtn.addEventListener('click', closeWhatsNewPopup);
+if (tryWhatsNewBtn) tryWhatsNewBtn.addEventListener('click', closeWhatsNewPopup);
+if (whatsNewModal) {
+  whatsNewModal.addEventListener('click', (e) => {
+    if (e.target === whatsNewModal) closeWhatsNewPopup();
+  });
+}
+if (whatsNewModal && localStorage.getItem('anipathi_seen_popup_1_1_lens') !== '1') {
+  setTimeout(openWhatsNewPopup, 900);
 }
 
 stopBtn.addEventListener('click', () => { if (activeAbortController) activeAbortController.abort(); });

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Anipathi</title>
   <link rel="icon" type="image/png" href="./anipathi-logo.png" />
-  <link rel="stylesheet" href="./style.css?v=10" />
+  <link rel="stylesheet" href="./style.css?v=11" />
 </head>
 <body>
   <!-- Smooth Startup Splash Screen -->
@@ -209,7 +209,7 @@
 
       <div id="messagesList" class="messages-list">
         <div id="emptyState" class="empty-state">
-          <div id="releasePill" class="release-pill" role="status">
+          <div id="releasePill" class="release-pill" role="button" tabindex="0" title="See what's new in Anipathi 1.1 Lens">
             <span class="release-badge">✦ New</span>
             <span class="release-text">Anipathi 1.1 <strong>Lens</strong> — Talk, Analyze &amp; Search in one</span>
             <button id="dismissReleaseBtn" type="button" class="release-dismiss" aria-label="Dismiss announcement">×</button>
@@ -737,8 +737,81 @@
     </div>
   </dialog>
 
+  <!-- What's New: Anipathi 1.1 Lens Creative Popup -->
+  <dialog id="whatsNewModal" class="whats-new-modal" aria-label="What's new in Anipathi 1.1 Lens">
+    <div class="whats-new-card">
+      <button id="closeWhatsNewBtn" type="button" class="whats-new-close" aria-label="Close">×</button>
+      <div class="whats-new-hero">
+        <div class="whats-new-hero-bg" aria-hidden="true"></div>
+        <div class="whats-new-hero-logo">
+          <img src="./anipathi-logo.png" alt="Anipathi logo" />
+        </div>
+        <span class="whats-new-pill">✦ NEW UPDATE</span>
+        <h2 class="whats-new-title">Anipathi 1.1 <span>Lens</span></h2>
+        <p class="whats-new-subtitle">One unified model — Talk, Analyze images &amp; Search the live web.</p>
+      </div>
+
+      <div class="whats-new-grid">
+        <div class="wn-feature">
+          <div class="wn-art wn-art--talk" aria-hidden="true">
+            <svg viewBox="0 0 64 48" fill="none">
+              <rect x="6" y="8" width="38" height="24" rx="10" fill="currentColor" opacity="0.16"/>
+              <path d="M16 20h18M16 26h11" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+              <circle cx="48" cy="28" r="11" fill="#B8734F"/>
+              <path d="M44 28l3 3 5-6" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <h3>Unified Talk</h3>
+          <p>1.0 is now upgraded directly inside 1.1 — faster, cleaner replies in one model.</p>
+        </div>
+
+        <div class="wn-feature">
+          <div class="wn-art wn-art--lens" aria-hidden="true">
+            <svg viewBox="0 0 64 48" fill="none">
+              <rect x="8" y="8" width="48" height="32" rx="8" fill="currentColor" opacity="0.14"/>
+              <circle cx="24" cy="20" r="4" fill="#B8734F"/>
+              <path d="M12 35l11-11 8 8 6-6 15 9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="47" cy="14" r="6" fill="#252525"/>
+              <path d="M47 11.5v5M44.5 14h5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h3>Lens &amp; Library</h3>
+          <p>Add photos &amp; text files (<code>Ctrl+U</code>) and reuse uploads from your Library.</p>
+        </div>
+
+        <div class="wn-feature">
+          <div class="wn-art wn-art--search" aria-hidden="true">
+            <svg viewBox="0 0 64 48" fill="none">
+              <circle cx="28" cy="23" r="13" stroke="currentColor" stroke-width="2.5" fill="currentColor" opacity="0.12"/>
+              <ellipse cx="28" cy="23" rx="6" ry="13" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M15 23h26" stroke="currentColor" stroke-width="1.8"/>
+              <circle cx="46" cy="31" r="7" fill="#B8734F"/>
+              <path d="M51 36l5 5" stroke="#B8734F" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h3>Live Web Search</h3>
+          <p>Real-time answers with live site logos and clean clickable <strong>Sources</strong> pills.</p>
+        </div>
+      </div>
+
+      <div class="whats-new-roadmap">
+        <span class="wn-roadmap-label">Coming next</span>
+        <div class="wn-roadmap-items">
+          <span class="wn-roadmap-chip"><strong>1.2</strong> Speaking &amp; Writing</span>
+          <span class="wn-roadmap-chip"><strong>1.3</strong> Code Work</span>
+          <span class="wn-roadmap-chip"><strong>2.0</strong> Penicil1 Images</span>
+        </div>
+      </div>
+
+      <div class="whats-new-footer">
+        <span class="wn-credit">By <strong class="atech-blue">Atech</strong> <strong class="racers-red">Racers</strong></span>
+        <button id="tryWhatsNewBtn" type="button" class="wn-cta-btn">Explore Anipathi 1.1</button>
+      </div>
+    </div>
+  </dialog>
+
   <script src="./config.js?v=6"></script>
   <script type="module" src="./firebase-auth.js?v=6"></script>
-  <script src="./app.js?v=10"></script>
+  <script src="./app.js?v=11"></script>
 </body>
 </html>
