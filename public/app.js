@@ -1446,6 +1446,7 @@ async function generateAssistantReply(chat, { useSearch, searchText, hasImages }
         endpoint: settings.endpoint,
         model: settings.model || 'auto',
         enableThinking: shouldThink,
+        useSearch: Boolean(useSearch),
         stream: true,
         messages: buildApiMessages(chat.messages, searchResults, useSearch)
       })
@@ -1558,7 +1559,7 @@ async function handleSend(event) {
 
   let useSearch = webSearchEnabled;
   let effectiveSearchQuery = text;
-  const isFollowUpSearchCmd = /^(?:search|search it|search that|search online|search the web|look it up|look that up|check online|google it|find online|verify online)[.!?]*$/i.test(text);
+  const isFollowUpSearchCmd = /^(?:search|search it|search that|search online|search the web|look it up|look that up|check online|google it|find online|verify online)[.!?]*$/i.test(text) || /\b(?:s?earch(?:ing)?\s+(?:on|the)\s+(?:net|web|online|google)|google\s+(?:it|that|this))\b/i.test(text);
   if (/^\/search\s+/i.test(text)) {
     useSearch = true;
     text = text.replace(/^\/search\s+/i, '').trim();

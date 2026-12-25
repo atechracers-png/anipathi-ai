@@ -11,6 +11,9 @@ const CLOUD_AI_API_KEY = String(process.env.AI_API_KEY || "").trim();
 const CLOUD_VISION_MODEL = String(
   process.env.VISION_MODEL || "qwen/qwen3.8-27b"
 ).trim();
+const CLOUD_SEARCH_MODEL = String(
+  process.env.SEARCH_MODEL || "groq/compound"
+).trim();
 const ALLOWED_ORIGINS = new Set(
   String(
     process.env.ALLOWED_ORIGINS ||
@@ -636,15 +639,19 @@ async function handleAnipathiChat(req, res, body) {
   let selectedModel;
   let cacheKey = "";
   const hasImages = messagesContainImages(body.messages);
+  const useCloudSearch = Boolean(body.useSearch) && !hasImages && /api\.groq\.com/i.test(CLOUD_AI_ENDPOINT);
 
   // If server-side Cloud AI env vars are set (Render deployment), use them securely.
-  // Automatically route image requests to Groq's vision model using the SAME API key!
+  // Automatically route image requests to Groq's vision model and live search requests to Groq Compound
+  // using the SAME API key!
   if (CLOUD_AI_ENDPOINT) {
     try {
       targetUrl = resolveEndpointUrl(CLOUD_AI_ENDPOINT);
       selectedModel = hasImages
         ? CLOUD_VISION_MODEL
-        : String(process.env.AI_MODEL || MODEL || "qwen");
+        : useCloudSearch
+          ? CLOUD_SEARCH_MODEL
+          : String(process.env.AI_MODEL || MODEL || "qwen");
     } catch (err) {
       return send(res, 400, { error: err.message });
     }
@@ -725,6 +732,17 @@ async function handleAnipathiChat(req, res, body) {
       body: JSON.stringify(payload),
       signal: controller.signal
     });
+
+    // If a search model is unavailable on this key/provider, fall back cleanly to the primary text model
+    if ((upstream.status === 400 || upstream.status === 404) && useCloudSearch) {
+      payload.model = String(process.env.AI_MODEL || MODEL || "openai/gpt-oss-120b");
+      upstream = await fetch(targetUrl, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload),
+        signal: controller.signal
+      });
+    }
 
     // If a local server version rejects thinking toggle params, retry cleanly without them
     if (
