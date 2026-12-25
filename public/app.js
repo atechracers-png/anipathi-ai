@@ -330,8 +330,16 @@ function applyAppearance() {
   });
 }
 
-function shouldAutoSearch() {
-  return false;
+function shouldAutoSearch(text) {
+  const q = String(text || '').trim().toLowerCase();
+  if (q.length < 6) return false;
+
+  // Never auto-search for writing, coding, identity, or casual greetings
+  if (/^(?:hi|hello|hey|yo|thanks|thank you|bye|ok|okay|yes|no|cool|nice)\b[.!?]*$/i.test(q)) return false;
+  if (/\b(?:write\s+(?:a|an|me)|essay|story|poem|letter|email|script|code|python|javascript|html|css|sql|debug|fix\s+this|translate|summarize|who\s+(?:made|created|built)\s+you|what\s+is\s+your\s+name)\b/i.test(q)) return false;
+
+  // Auto-search for live, changing, or current-events questions
+  return /\b(?:today|right\s+now|latest|current|currently|yesterday|this\s+(?:week|month|year)|recent|breaking|live|news|weather|forecast|temperature|score|match|winner|standings|net\s*worth|wealth|richest|stock\s*price|share\s*price|price\s+of|cost\s+of|exchange\s+rate|bitcoin|btc|eth|crypto|gold\s+price|release\s+date|election|president\s+of|prime\s+minister|ceo\s+of|2025|2026|2027)\b/i.test(q);
 }
 
 function isComplexPrompt(text) {
@@ -1630,7 +1638,7 @@ async function handleSend(event) {
     return;
   }
 
-  let useSearch = webSearchEnabled;
+  let useSearch = webSearchEnabled || (images.length === 0 && shouldAutoSearch(text));
   let effectiveSearchQuery = text;
   const isFollowUpSearchCmd = /^(?:search|search it|search that|search online|search the web|look it up|look that up|check online|google it|find online|verify online)[.!?]*$/i.test(text) || /\b(?:s?earch(?:ing)?\s+(?:on|the)\s+(?:net|web|online|google)|google\s+(?:it|that|this))\b/i.test(text);
   if (/^\/search\s+/i.test(text)) {
