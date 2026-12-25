@@ -90,7 +90,7 @@ const BASE_SYSTEM_PROMPT = [
   'You can write Unicode emojis directly inside your text replies whenever emoji mode is enabled.',
   'You are ONE unified model (Anipathi 1.1 Lens) that can chat, analyze images, AND search the live web when search results are provided.',
   'You CAN analyze images sent by the user. When an image is attached, inspect it carefully and answer clearly and accurately.',
-  'You CAN use live web search. When live web search results are included below, synthesize them clearly and accurately (and cite sources naturally). If the user asks for breaking news or live facts without search results attached, suggest turning on Web search from the + menu. NEVER mention internal training cutoff dates (like 2024-06) or say "my training data".',
+  'You CAN use live web search. Whenever [LIVE WEB SEARCH RESULTS] are included in the user message, ALWAYS answer directly using the facts, numbers, titles, and dates from those results. NEVER ignore them and NEVER tell the user to turn on Web search when results are already attached. NEVER mention internal training cutoff dates (like 2024-06) or say "my training data".',
   'Be honest if you are unsure of something instead of guessing.'
 ].join(' ');
 
@@ -1341,14 +1341,17 @@ function buildApiMessages(history, searchResults = [], searchWasRun = false) {
     systemParts.push(`Saved memories about the user:\n${memLines}`);
   }
 
+  let searchContextBlock = '';
   if (Array.isArray(searchResults) && searchResults.length > 0) {
     const hits = searchResults
       .slice(0, 5)
-      .map((r, i) => `[${i + 1}] ${r.title || 'Source'} (${r.url || ''})\n${r.snippet || ''}`)
+      .map((r, i) => `[${i + 1}] ${r.title || 'Source'}\n${r.snippet || ''}`)
       .join('\n\n');
-    systemParts.push(`Live web search results (use these facts directly and stay accurate; do not mention cutoff dates):\n${hits}`);
+    searchContextBlock =
+      `[LIVE WEB SEARCH RESULTS — Web search IS ALREADY ON. Answer directly from these results using exact facts/numbers/dates. Do NOT tell the user to turn on Web Search and do NOT mention cutoff dates.]\n${hits}\n\n---\nUser question: `;
   } else if (searchWasRun) {
-    systemParts.push('A live web search was just run for this question, but returned no matching results. Be honest if you do not know the latest live detail, and do NOT mention internal cutoff dates.');
+    searchContextBlock =
+      '[NOTE: Web search IS ON, but returned no matching results. Be honest if you do not have the exact latest figure, and do NOT tell the user to turn on Web Search or mention cutoff dates.]\n\nUser question: ';
   }
 
   const messages = [{ role: 'system', content: systemParts.join('\n\n') }];
@@ -1364,21 +1367,25 @@ function buildApiMessages(history, searchResults = [], searchWasRun = false) {
     );
   }
 
-  // Attach raw images ONLY on the latest user turn so follow-ups stay fast and text-only
+  // Attach raw images and live web search results directly to the latest user turn
   const recent = history.slice(-10);
   const lastUserIdx = recent.reduce((idx, m, i) => (m.role === 'user' ? i : idx), -1);
   for (let i = 0; i < recent.length; i++) {
     const msg = recent[i];
-    if (i === lastUserIdx && msg.role === 'user' && Array.isArray(msg.images) && msg.images.length > 0) {
+    const isLatestUser = i === lastUserIdx && msg.role === 'user';
+    const userText = isLatestUser
+      ? `${searchContextBlock}${String(msg.content || (msg.images?.length ? 'Analyze this image carefully and clearly.' : ''))}`
+      : String(msg.content || '');
+    if (isLatestUser && Array.isArray(msg.images) && msg.images.length > 0) {
       messages.push({
         role: 'user',
         content: [
-          { type: 'text', text: String(msg.content || 'Analyze this image carefully and clearly.') },
+          { type: 'text', text: userText },
           ...msg.images.map((url) => ({ type: 'image_url', image_url: { url } }))
         ]
       });
     } else {
-      messages.push({ role: msg.role, content: String(msg.content || '') });
+      messages.push({ role: msg.role, content: userText });
     }
   }
   return messages;
