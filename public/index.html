@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Anipathi</title>
   <link rel="icon" type="image/png" href="./anipathi-logo.png" />
-  <link rel="stylesheet" href="./style.css?v=13" />
+  <link rel="stylesheet" href="./style.css?v=15" />
 </head>
 <body>
   <!-- Smooth Startup Splash Screen -->
@@ -209,16 +209,16 @@
 
       <div id="messagesList" class="messages-list">
         <div id="emptyState" class="empty-state">
-          <div id="releasePill" class="release-pill" role="button" tabindex="0" title="See what's new in Anipathi 1.1 Lens">
+          <div id="releasePill" class="release-pill" role="button" tabindex="0" title="See what's new in Anipathi 1.2 Quill">
             <div class="release-pill-icon">
               <img src="./anipathi-logo.png" alt="Anipathi" />
             </div>
             <div class="release-pill-body">
               <div class="release-pill-top">
                 <span class="release-badge">NEW</span>
-                <strong>Meet Anipathi 1.1 Lens</strong>
+                <strong>Meet Anipathi 1.2 Quill</strong>
               </div>
-              <div class="release-pill-sub">Talk · Analyze images · Live web search</div>
+              <div class="release-pill-sub">Voice Mode · Writing Studio · Vision · Auto Search</div>
             </div>
             <span class="release-cta">Explore <span aria-hidden="true">→</span></span>
             <button id="dismissReleaseBtn" type="button" class="release-dismiss" aria-label="Dismiss announcement">×</button>
@@ -258,7 +258,15 @@
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
                 <div class="menu-item-body">
                   <strong id="menuSearchLabel">Web search</strong>
-                  <span>Find real-time news and info</span>
+                  <span>Auto-searches live news &amp; info</span>
+                </div>
+              </button>
+
+              <button id="menuWritingBtn" type="button" class="menu-item menu-item--rich" role="menuitem">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><line x1="16" y1="8" x2="2" y2="22"/><line x1="17.5" y1="15" x2="9" y2="15"/></svg>
+                <div class="menu-item-body">
+                  <strong>Writing studio</strong>
+                  <span>Rewrite, polish, email &amp; tone tools</span>
                 </div>
               </button>
             </div>
@@ -278,6 +286,10 @@
 
           <button id="voiceBtn" type="button" class="composer-icon-btn" title="Voice input" aria-label="Voice input">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+          </button>
+
+          <button id="voiceModeBtn" type="button" class="composer-icon-btn voice-mode-trigger" title="Live Voice Mode" aria-label="Open Live Voice Mode">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="10" x2="4" y2="14"/><line x1="8" y1="7" x2="8" y2="17"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="16" y1="7" x2="16" y2="17"/><line x1="20" y1="10" x2="20" y2="14"/></svg>
           </button>
 
           <button id="sendBtn" type="submit" class="send-btn" aria-label="Send message" title="Send">
@@ -746,8 +758,68 @@
     </div>
   </dialog>
 
-  <!-- What's New: Anipathi 1.1 Lens Creative Popup -->
-  <dialog id="whatsNewModal" class="whats-new-modal" aria-label="What's new in Anipathi 1.1 Lens">
+  <!-- Live Voice Mode Overlay (Anipathi 1.2 Quill) -->
+  <dialog id="voiceModeModal" class="voice-mode-modal" aria-label="Anipathi Live Voice Mode">
+    <div class="voice-mode-card">
+      <div class="voice-mode-top">
+        <span class="voice-mode-badge">Anipathi 1.2 <strong>Quill</strong> · Voice</span>
+        <button id="closeVoiceModeBtn" type="button" class="whats-new-close voice-mode-close" aria-label="Close Voice Mode">×</button>
+      </div>
+      <div class="voice-orb-stage">
+        <div id="voiceOrb" class="voice-orb is-idle" aria-hidden="true">
+          <img src="./anipathi-logo.png" alt="" />
+        </div>
+        <div id="voiceModeStatus" class="voice-mode-status">Tap the mic to start talking</div>
+        <p id="voiceModeTranscript" class="voice-mode-transcript"></p>
+      </div>
+      <div class="voice-mode-controls">
+        <button id="voiceModeToggleBtn" type="button" class="vm-btn vm-btn--primary" aria-label="Toggle microphone">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+          <span id="voiceModeToggleLabel">Listen</span>
+        </button>
+        <button id="voiceModeInterruptBtn" type="button" class="vm-btn" aria-label="Stop speaking">Stop</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Writing Studio Modal (Anipathi 1.2 Quill) -->
+  <dialog id="writingModal" class="writing-modal" aria-label="Writing Studio">
+    <div class="writing-card">
+      <div class="modal-header">
+        <div>
+          <h3>Writing Studio</h3>
+          <p class="writing-sub">Polish drafts, fix grammar, or shift tone in one click.</p>
+        </div>
+        <button id="closeWritingBtn" type="button" class="sb-icon-btn" aria-label="Close">×</button>
+      </div>
+      <textarea id="writingDraftInput" rows="5" class="writing-textarea" placeholder="Paste or type your draft, email, essay, or notes..."></textarea>
+      <div class="writing-chips" role="group" aria-label="Writing action">
+        <button type="button" class="writing-chip is-active" data-write-action="rewrite">Rewrite</button>
+        <button type="button" class="writing-chip" data-write-action="grammar">Fix grammar</button>
+        <button type="button" class="writing-chip" data-write-action="shorter">Shorter</button>
+        <button type="button" class="writing-chip" data-write-action="longer">Expand</button>
+        <button type="button" class="writing-chip" data-write-action="email">Email</button>
+        <button type="button" class="writing-chip" data-write-action="summary">Summary</button>
+        <button type="button" class="writing-chip" data-write-action="bullets">Bullet points</button>
+      </div>
+      <div class="writing-footer">
+        <label class="writing-tone-label">Tone
+          <select id="writingToneSelect" class="s-select">
+            <option value="natural">Natural</option>
+            <option value="professional">Professional</option>
+            <option value="friendly">Friendly</option>
+            <option value="concise">Concise</option>
+            <option value="persuasive">Persuasive</option>
+            <option value="academic">Academic</option>
+          </select>
+        </label>
+        <button id="applyWritingBtn" type="button" class="wn-cta-btn">Write with Anipathi</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- What's New: Anipathi 1.2 Quill Creative Popup -->
+  <dialog id="whatsNewModal" class="whats-new-modal" aria-label="What's new in Anipathi 1.2 Quill">
     <div class="whats-new-card">
       <button id="closeWhatsNewBtn" type="button" class="whats-new-close" aria-label="Close">×</button>
       <div class="whats-new-hero">
@@ -756,71 +828,70 @@
           <img src="./anipathi-logo.png" alt="Anipathi logo" />
         </div>
         <span class="whats-new-pill">✦ NEW UPDATE</span>
-        <h2 class="whats-new-title">Anipathi 1.1 <span>Lens</span></h2>
-        <p class="whats-new-subtitle">One unified model — Talk, Analyze images &amp; Search the live web.</p>
+        <h2 class="whats-new-title">Anipathi 1.2 <span>Quill</span></h2>
+        <p class="whats-new-subtitle">Upgraded Speaking &amp; Writing — plus everything from Lens in one model.</p>
       </div>
 
       <div class="whats-new-grid">
         <div class="wn-feature">
-          <div class="wn-art wn-art--talk" aria-hidden="true">
+          <div class="wn-art wn-art--voice" aria-hidden="true">
             <svg viewBox="0 0 64 48" fill="none">
-              <rect x="6" y="8" width="38" height="24" rx="10" fill="currentColor" opacity="0.16"/>
-              <path d="M16 20h18M16 26h11" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
-              <circle cx="48" cy="28" r="11" fill="#B8734F"/>
-              <path d="M44 28l3 3 5-6" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="32" cy="24" r="18" fill="currentColor" opacity="0.1"/>
+              <line x1="18" y1="20" x2="18" y2="28" stroke="#B8734F" stroke-width="3.2" stroke-linecap="round"/>
+              <line x1="25" y1="14" x2="25" y2="34" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+              <line x1="32" y1="10" x2="32" y2="38" stroke="#B8734F" stroke-width="3.6" stroke-linecap="round"/>
+              <line x1="39" y1="15" x2="39" y2="33" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+              <line x1="46" y1="20" x2="46" y2="28" stroke="#B8734F" stroke-width="3.2" stroke-linecap="round"/>
             </svg>
           </div>
-          <h3>Unified Talk</h3>
-          <p>1.0 is now upgraded directly inside 1.1 — faster, cleaner replies in one model.</p>
+          <h3>Live Voice Mode</h3>
+          <p>Natural two-way speaking with cleaner voices that skip Markdown symbols.</p>
+        </div>
+
+        <div class="wn-feature">
+          <div class="wn-art wn-art--write" aria-hidden="true">
+            <svg viewBox="0 0 64 48" fill="none">
+              <rect x="10" y="7" width="32" height="34" rx="6" fill="currentColor" opacity="0.12"/>
+              <path d="M17 17h18M17 24h14M17 31h10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M49 11l4 4-17 17-6 2 2-6 17-17z" fill="#B8734F"/>
+            </svg>
+          </div>
+          <h3>Writing Studio</h3>
+          <p>Rewrite, fix grammar, change tone, summarize, and polish any reply in one tap.</p>
         </div>
 
         <div class="wn-feature">
           <div class="wn-art wn-art--lens" aria-hidden="true">
             <svg viewBox="0 0 64 48" fill="none">
-              <rect x="8" y="8" width="48" height="32" rx="8" fill="currentColor" opacity="0.14"/>
-              <circle cx="24" cy="20" r="4" fill="#B8734F"/>
-              <path d="M12 35l11-11 8 8 6-6 15 9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="47" cy="14" r="6" fill="#252525"/>
-              <path d="M47 11.5v5M44.5 14h5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
-            </svg>
-          </div>
-          <h3>Lens &amp; Library</h3>
-          <p>Add photos &amp; text files (<code>Ctrl+U</code>) and reuse uploads from your Library.</p>
-        </div>
-
-        <div class="wn-feature">
-          <div class="wn-art wn-art--search" aria-hidden="true">
-            <svg viewBox="0 0 64 48" fill="none">
-              <circle cx="28" cy="23" r="13" stroke="currentColor" stroke-width="2.5" fill="currentColor" opacity="0.12"/>
+              <circle cx="28" cy="23" r="13" stroke="currentColor" stroke-width="2.4" fill="currentColor" opacity="0.12"/>
               <ellipse cx="28" cy="23" rx="6" ry="13" stroke="currentColor" stroke-width="1.8"/>
               <path d="M15 23h26" stroke="currentColor" stroke-width="1.8"/>
               <circle cx="46" cy="31" r="7" fill="#B8734F"/>
               <path d="M51 36l5 5" stroke="#B8734F" stroke-width="3" stroke-linecap="round"/>
             </svg>
           </div>
-          <h3>Live Web Search</h3>
-          <p>Real-time answers with live site logos and clean clickable <strong>Sources</strong> pills.</p>
+          <h3>All of Lens</h3>
+          <p>Chat, analyze images &amp; files, and auto-search the live web with source logos.</p>
         </div>
       </div>
 
       <div class="whats-new-roadmap">
         <span class="wn-roadmap-label">Coming next</span>
         <div class="wn-roadmap-items">
-          <span class="wn-roadmap-chip"><strong>1.2</strong> Speaking &amp; Writing</span>
-          <span class="wn-roadmap-chip"><strong>1.3</strong> Code Work</span>
-          <span class="wn-roadmap-chip"><strong>2.0</strong> Penicil1 Images</span>
+          <span class="wn-roadmap-chip"><strong>1.3</strong> Forge · Code Work</span>
+          <span class="wn-roadmap-chip"><strong>2.0</strong> Penicil1 · Images</span>
         </div>
       </div>
 
       <div class="whats-new-footer">
         <span class="wn-credit">By <strong class="atech-blue">Atech</strong> <strong class="racers-red">Racers</strong></span>
-        <button id="tryWhatsNewBtn" type="button" class="wn-cta-btn">Explore Anipathi 1.1</button>
+        <button id="tryWhatsNewBtn" type="button" class="wn-cta-btn">Explore Anipathi 1.2</button>
       </div>
     </div>
   </dialog>
 
   <script src="./config.js?v=6"></script>
   <script type="module" src="./firebase-auth.js?v=6"></script>
-  <script src="./app.js?v=14"></script>
+  <script src="./app.js?v=15"></script>
 </body>
 </html>

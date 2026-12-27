@@ -88,7 +88,8 @@ const BASE_SYSTEM_PROMPT = [
   'If anyone asks who made or created you, ALWAYS answer clearly: you were made by Team Atech Racers — Anant and Mayank. Never say OpenAI, Alibaba, Qwen, Groq, or any other company created you.',
   'Always answer the user\'s request directly and helpfully — including writing essays, paragraphs, emails, stories, explanations, and answering questions.',
   'You can write Unicode emojis directly inside your text replies whenever emoji mode is enabled.',
-  'You are ONE unified model (Anipathi 1.1 Lens) that can chat, analyze images, AND search the live web when search results are provided.',
+  'You are ONE unified model (Anipathi 1.2 Quill) that can chat naturally, speak clearly in Voice Mode, write sharply, analyze images, AND search the live web when search results are provided.',
+  'Writing excellence: Write clean, natural, human-sounding prose with clear structure and strong verbs. Avoid robotic filler ("Certainly!", "Sure thing!", "Here is...", "delve into", "in conclusion"). Match the exact tone and length the user wants for emails, essays, speeches, scripts, and summaries.',
   'You CAN analyze images sent by the user. When an image is attached, inspect it carefully and answer clearly and accurately.',
   'You CAN use live web search. Whenever [LIVE WEB SEARCH RESULTS] are included in the user message, ALWAYS answer directly using the facts, numbers, titles, and dates from those results. NEVER ignore them and NEVER tell the user to turn on Web search when results are already attached. NEVER mention internal training cutoff dates (like 2024-06) or say "my training data".',
   'Be honest if you are unsure of something instead of guessing.'
@@ -177,10 +178,25 @@ const plusPopover = document.getElementById('plusPopover');
 const attachBtn = document.getElementById('attachBtn');
 const menuLibraryBtn = document.getElementById('menuLibraryBtn');
 const menuSearchToggleBtn = document.getElementById('menuSearchToggleBtn');
+const menuWritingBtn = document.getElementById('menuWritingBtn');
 const libraryModal = document.getElementById('libraryModal');
 const librarySearchInput = document.getElementById('librarySearchInput');
 const libraryGrid = document.getElementById('libraryGrid');
 const closeLibraryBtn = document.getElementById('closeLibraryBtn');
+const voiceModeBtn = document.getElementById('voiceModeBtn');
+const voiceModeModal = document.getElementById('voiceModeModal');
+const closeVoiceModeBtn = document.getElementById('closeVoiceModeBtn');
+const voiceOrb = document.getElementById('voiceOrb');
+const voiceModeStatus = document.getElementById('voiceModeStatus');
+const voiceModeTranscript = document.getElementById('voiceModeTranscript');
+const voiceModeToggleBtn = document.getElementById('voiceModeToggleBtn');
+const voiceModeToggleLabel = document.getElementById('voiceModeToggleLabel');
+const voiceModeInterruptBtn = document.getElementById('voiceModeInterruptBtn');
+const writingModal = document.getElementById('writingModal');
+const closeWritingBtn = document.getElementById('closeWritingBtn');
+const writingDraftInput = document.getElementById('writingDraftInput');
+const writingToneSelect = document.getElementById('writingToneSelect');
+const applyWritingBtn = document.getElementById('applyWritingBtn');
 const menuSearchLabel = document.getElementById('menuSearchLabel');
 const plusSettingsDivider = document.getElementById('plusSettingsDivider');
 const plusSettingsBtn = document.getElementById('plusSettingsBtn');
@@ -1094,20 +1110,81 @@ const ICONS = {
   check: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
   listen: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>',
   stopAudio: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
-  regenerate: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>'
+  regenerate: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>',
+  polish: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><line x1="16" y1="8" x2="2" y2="22"/><line x1="17.5" y1="15" x2="9" y2="15"/></svg>'
 };
 
-function speakText(text, btn) {
-  if (!('speechSynthesis' in window)) return;
-  if (window.speechSynthesis.speaking) {
+let voiceModeActive = false;
+let voiceModeRecognition = null;
+let selectedWriteAction = 'rewrite';
+
+function stripMarkdownForSpeech(raw) {
+  return String(raw || '')
+    .replace(/```[\s\S]*?```/g, ' Code block omitted. ')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/https?:\/\/\S+/g, '')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/[*_~>#]+/g, '')
+    .replace(/^\s*[-•]\s+/gm, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 3500);
+}
+
+function pickBestVoice(lang) {
+  if (!('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  if (!voices.length) return null;
+  const prefix = String(lang || 'en-US').toLowerCase().split('-')[0];
+  const matching = voices.filter((v) => String(v.lang || '').toLowerCase().startsWith(prefix));
+  const pool = matching.length ? matching : voices;
+  return (
+    pool.find((v) => /natural|neural|aria|jenny|guy|samantha|google.*us|google.*uk|enhanced/i.test(v.name)) ||
+    pool.find((v) => /google|microsoft/i.test(v.name)) ||
+    pool[0]
+  );
+}
+
+function setVoiceOrbState(state, statusText, transcriptText) {
+  if (voiceOrb) {
+    voiceOrb.classList.remove('is-idle', 'is-listening', 'is-thinking', 'is-speaking');
+    voiceOrb.classList.add(`is-${state}`);
+  }
+  if (voiceModeStatus && typeof statusText === 'string') voiceModeStatus.textContent = statusText;
+  if (voiceModeTranscript && typeof transcriptText === 'string') voiceModeTranscript.textContent = transcriptText;
+  if (voiceModeToggleLabel) {
+    voiceModeToggleLabel.textContent = state === 'listening' ? 'Listening...' : 'Listen';
+  }
+}
+
+function speakText(text, btn, options = {}) {
+  if (!('speechSynthesis' in window)) {
+    if (options.onDone) options.onDone();
+    return;
+  }
+  if (!options.force && window.speechSynthesis.speaking) {
     window.speechSynthesis.cancel();
     if (btn) { btn.innerHTML = ICONS.listen; btn.setAttribute('data-tooltip', 'Listen'); btn.setAttribute('aria-label', 'Listen'); }
     return;
   }
-  const utterance = new SpeechSynthesisUtterance(String(text || '').slice(0, 4000));
+  window.speechSynthesis.cancel();
+  const clean = stripMarkdownForSpeech(text);
+  if (!clean) {
+    if (options.onDone) options.onDone();
+    return;
+  }
+  const utterance = new SpeechSynthesisUtterance(clean);
   utterance.lang = settings.voiceLang || 'en-US';
-  utterance.onend = () => { if (btn) { btn.innerHTML = ICONS.listen; btn.setAttribute('data-tooltip', 'Listen'); btn.setAttribute('aria-label', 'Listen'); } };
-  utterance.onerror = () => { if (btn) { btn.innerHTML = ICONS.listen; btn.setAttribute('data-tooltip', 'Listen'); btn.setAttribute('aria-label', 'Listen'); } };
+  utterance.rate = 1.02;
+  const bestVoice = pickBestVoice(utterance.lang);
+  if (bestVoice) utterance.voice = bestVoice;
+  const finish = () => {
+    if (btn) { btn.innerHTML = ICONS.listen; btn.setAttribute('data-tooltip', 'Listen'); btn.setAttribute('aria-label', 'Listen'); }
+    if (options.onDone) options.onDone();
+  };
+  utterance.onend = finish;
+  utterance.onerror = finish;
   if (btn) { btn.innerHTML = ICONS.stopAudio; btn.setAttribute('data-tooltip', 'Stop audio'); btn.setAttribute('aria-label', 'Stop audio'); }
   window.speechSynthesis.speak(utterance);
 }
@@ -1142,6 +1219,19 @@ function createAssistantActions(contentText, includeRegenerate) {
     actions.appendChild(speakBtn);
   }
   if (includeRegenerate) {
+    const polishBtn = document.createElement('button');
+    polishBtn.type = 'button';
+    polishBtn.className = 'msg-icon-btn';
+    polishBtn.setAttribute('data-tooltip', 'Polish writing');
+    polishBtn.setAttribute('aria-label', 'Polish writing');
+    polishBtn.innerHTML = ICONS.polish;
+    polishBtn.addEventListener('click', () => {
+      if (isGenerating) return;
+      promptInput.value = 'Rewrite your previous answer to be clearer, sharper, and more natural — remove any fluff while keeping all key facts.';
+      composerForm.requestSubmit();
+    });
+    actions.appendChild(polishBtn);
+
     const regenBtn = document.createElement('button');
     regenBtn.type = 'button';
     regenBtn.className = 'msg-icon-btn';
@@ -1597,7 +1687,15 @@ async function generateAssistantReply(chat, { useSearch, searchText, hasImages }
       generateSmartChatTitle(chat, searchText, finalText);
     }
 
-    if (settings.autoSpeak) {
+    if (voiceModeActive) {
+      setVoiceOrbState('speaking', 'Speaking...', finalText.slice(0, 180) + (finalText.length > 180 ? '…' : ''));
+      speakText(finalText, null, {
+        force: true,
+        onDone: () => {
+          if (voiceModeActive) startVoiceModeListening();
+        }
+      });
+    } else if (settings.autoSpeak) {
       speakText(finalText, null);
     }
   } catch (err) {
@@ -2118,7 +2216,129 @@ if (dropOverlay) {
   chatShell.addEventListener('drop', async (e) => { e.preventDefault(); dragDepth = 0; dropOverlay.classList.add('is-hidden'); if (e.dataTransfer?.files?.length) await addImageFiles(e.dataTransfer.files); });
 }
 
-// Release announcement pill & Creative 1.1 Lens What's New popup
+function startVoiceModeListening() {
+  if (!voiceModeActive) return;
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recognition) {
+    setVoiceOrbState('idle', 'Voice input is not supported in this browser.', 'Try Chrome or Edge for Live Voice Mode.');
+    return;
+  }
+  try { window.speechSynthesis?.cancel(); } catch {}
+  try { voiceModeRecognition?.abort(); } catch {}
+  voiceModeRecognition = new Recognition();
+  voiceModeRecognition.lang = settings.voiceLang || 'en-US';
+  voiceModeRecognition.interimResults = true;
+  voiceModeRecognition.continuous = false;
+  let captured = '';
+  voiceModeRecognition.onstart = () => setVoiceOrbState('listening', 'Listening...', '');
+  voiceModeRecognition.onresult = (event) => {
+    captured = '';
+    for (let i = 0; i < event.results.length; i++) captured += event.results[i][0].transcript;
+    if (voiceModeTranscript) voiceModeTranscript.textContent = captured;
+  };
+  voiceModeRecognition.onerror = () => {
+    if (voiceModeActive) setVoiceOrbState('idle', 'Tap Listen to speak again', '');
+  };
+  voiceModeRecognition.onend = () => {
+    if (!voiceModeActive) return;
+    const finalQuery = captured.trim();
+    if (finalQuery) {
+      setVoiceOrbState('thinking', 'Thinking...', finalQuery);
+      promptInput.value = finalQuery;
+      composerForm.requestSubmit();
+    } else {
+      setVoiceOrbState('idle', 'Tap Listen when you are ready', '');
+    }
+  };
+  try { voiceModeRecognition.start(); } catch {}
+}
+
+function openVoiceMode() {
+  if (!voiceModeModal) return;
+  closeAllMenus();
+  voiceModeActive = true;
+  if (!voiceModeModal.open) voiceModeModal.showModal();
+  startVoiceModeListening();
+}
+
+function closeVoiceMode() {
+  voiceModeActive = false;
+  try { voiceModeRecognition?.abort(); } catch {}
+  try { window.speechSynthesis?.cancel(); } catch {}
+  if (activeAbortController) activeAbortController.abort();
+  if (voiceModeModal?.open) voiceModeModal.close();
+}
+
+if (voiceModeBtn) voiceModeBtn.addEventListener('click', openVoiceMode);
+if (closeVoiceModeBtn) closeVoiceModeBtn.addEventListener('click', closeVoiceMode);
+if (voiceModeToggleBtn) voiceModeToggleBtn.addEventListener('click', startVoiceModeListening);
+if (voiceModeInterruptBtn) {
+  voiceModeInterruptBtn.addEventListener('click', () => {
+    try { window.speechSynthesis?.cancel(); } catch {}
+    if (activeAbortController) activeAbortController.abort();
+    setVoiceOrbState('idle', 'Stopped — tap Listen to continue', '');
+  });
+}
+if (voiceModeModal) {
+  voiceModeModal.addEventListener('close', () => {
+    voiceModeActive = false;
+    try { voiceModeRecognition?.abort(); } catch {}
+    try { window.speechSynthesis?.cancel(); } catch {}
+  });
+}
+
+// Writing Studio (Anipathi 1.2 Quill)
+const WRITE_ACTION_PROMPTS = {
+  rewrite: 'Rewrite the following text so it reads clearly, naturally, and smoothly',
+  grammar: 'Fix all grammar, spelling, and punctuation errors in the following text without changing its meaning',
+  shorter: 'Make the following text much shorter and tighter while keeping every key point',
+  longer: 'Expand and enrich the following text with clear, helpful details and smooth flow',
+  email: 'Turn the following notes into a clear, ready-to-send email with a subject line',
+  summary: 'Summarize the following text clearly in a few crisp lines',
+  bullets: 'Organize the following text into clean, easy-to-scan bullet points'
+};
+
+if (menuWritingBtn && writingModal) {
+  menuWritingBtn.addEventListener('click', () => {
+    closeAllMenus();
+    if (writingDraftInput && !writingDraftInput.value.trim() && promptInput.value.trim()) {
+      writingDraftInput.value = promptInput.value.trim();
+    }
+    writingModal.showModal();
+    writingDraftInput?.focus();
+  });
+}
+if (closeWritingBtn && writingModal) {
+  closeWritingBtn.addEventListener('click', () => writingModal.close());
+}
+if (writingModal) {
+  writingModal.addEventListener('click', (e) => {
+    if (e.target === writingModal) writingModal.close();
+  });
+}
+document.querySelectorAll('.writing-chip').forEach((chip) => {
+  chip.addEventListener('click', () => {
+    selectedWriteAction = chip.getAttribute('data-write-action') || 'rewrite';
+    document.querySelectorAll('.writing-chip').forEach((c) => c.classList.toggle('is-active', c === chip));
+  });
+});
+if (applyWritingBtn && writingModal) {
+  applyWritingBtn.addEventListener('click', () => {
+    const draft = (writingDraftInput?.value || '').trim();
+    if (!draft) {
+      showToast('Paste or type some text first');
+      writingDraftInput?.focus();
+      return;
+    }
+    const tone = writingToneSelect?.value || 'natural';
+    const instr = WRITE_ACTION_PROMPTS[selectedWriteAction] || WRITE_ACTION_PROMPTS.rewrite;
+    promptInput.value = `${instr} in a ${tone} tone:\n\n${draft}`;
+    writingModal.close();
+    composerForm.requestSubmit();
+  });
+}
+
+// Release announcement pill & Creative 1.2 Quill What's New popup
 const releasePill = document.getElementById('releasePill');
 const dismissReleaseBtn = document.getElementById('dismissReleaseBtn');
 const whatsNewModal = document.getElementById('whatsNewModal');
@@ -2133,10 +2353,10 @@ function openWhatsNewPopup() {
 
 function closeWhatsNewPopup() {
   if (whatsNewModal?.open) whatsNewModal.close();
-  localStorage.setItem('anipathi_seen_popup_1_1_lens', '1');
+  localStorage.setItem('anipathi_seen_popup_1_2_quill', '1');
 }
 
-if (releasePill && localStorage.getItem('anipathi_dismiss_1_1_lens_v2') === '1') {
+if (releasePill && localStorage.getItem('anipathi_dismiss_1_2_quill') === '1') {
   releasePill.classList.add('is-hidden');
 }
 if (releasePill) {
@@ -2155,7 +2375,7 @@ if (dismissReleaseBtn && releasePill) {
   dismissReleaseBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     releasePill.classList.add('is-hidden');
-    localStorage.setItem('anipathi_dismiss_1_1_lens_v2', '1');
+    localStorage.setItem('anipathi_dismiss_1_2_quill', '1');
   });
 }
 if (closeWhatsNewBtn) closeWhatsNewBtn.addEventListener('click', closeWhatsNewPopup);
@@ -2165,7 +2385,7 @@ if (whatsNewModal) {
     if (e.target === whatsNewModal) closeWhatsNewPopup();
   });
 }
-if (whatsNewModal && localStorage.getItem('anipathi_seen_popup_1_1_lens') !== '1') {
+if (whatsNewModal && localStorage.getItem('anipathi_seen_popup_1_2_quill') !== '1') {
   setTimeout(openWhatsNewPopup, 900);
 }
 
