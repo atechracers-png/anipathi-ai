@@ -1105,8 +1105,6 @@ const ICONS = {
   polish: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><line x1="16" y1="8" x2="2" y2="22"/><line x1="17.5" y1="15" x2="9" y2="15"/></svg>'
 };
 
-let voiceModeActive = false;
-let voiceModeRecognition = null;
 let selectedWriteAction = 'rewrite';
 
 function stripMarkdownForSpeech(raw) {
@@ -1135,18 +1133,6 @@ function pickBestVoice(lang) {
     pool.find((v) => /google|microsoft/i.test(v.name)) ||
     pool[0]
   );
-}
-
-function setVoiceOrbState(state, statusText, transcriptText) {
-  if (voiceOrb) {
-    voiceOrb.classList.remove('is-idle', 'is-listening', 'is-thinking', 'is-speaking');
-    voiceOrb.classList.add(`is-${state}`);
-  }
-  if (voiceModeStatus && typeof statusText === 'string') voiceModeStatus.textContent = statusText;
-  if (voiceModeTranscript && typeof transcriptText === 'string') voiceModeTranscript.textContent = transcriptText;
-  if (voiceModeToggleLabel) {
-    voiceModeToggleLabel.textContent = state === 'listening' ? 'Listening...' : 'Listen';
-  }
 }
 
 function speakText(text, btn, options = {}) {
@@ -1696,15 +1682,7 @@ async function generateAssistantReply(chat, { useSearch, searchText, hasImages }
       generateSmartChatTitle(chat, searchText, finalText);
     }
 
-    if (voiceModeActive) {
-      setVoiceOrbState('speaking', 'Speaking...', finalText.slice(0, 180) + (finalText.length > 180 ? '…' : ''));
-      speakText(finalText, null, {
-        force: true,
-        onDone: () => {
-          if (voiceModeActive) startVoiceModeListening();
-        }
-      });
-    } else if (settings.autoSpeak) {
+    if (settings.autoSpeak) {
       speakText(finalText, null);
     }
   } catch (err) {
@@ -2225,77 +2203,6 @@ if (dropOverlay) {
   chatShell.addEventListener('dragover', (e) => { if (!e.dataTransfer?.types?.includes('Files')) return; e.preventDefault(); });
   chatShell.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (dragDepth === 0) dropOverlay.classList.add('is-hidden'); });
   chatShell.addEventListener('drop', async (e) => { e.preventDefault(); dragDepth = 0; dropOverlay.classList.add('is-hidden'); if (e.dataTransfer?.files?.length) await addImageFiles(e.dataTransfer.files); });
-}
-
-function startVoiceModeListening() {
-  if (!voiceModeActive) return;
-  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!Recognition) {
-    setVoiceOrbState('idle', 'Voice input is not supported in this browser.', 'Try Chrome or Edge for Live Voice Mode.');
-    return;
-  }
-  try { window.speechSynthesis?.cancel(); } catch {}
-  try { voiceModeRecognition?.abort(); } catch {}
-  voiceModeRecognition = new Recognition();
-  voiceModeRecognition.lang = settings.voiceLang || 'en-US';
-  voiceModeRecognition.interimResults = true;
-  voiceModeRecognition.continuous = false;
-  let captured = '';
-  voiceModeRecognition.onstart = () => setVoiceOrbState('listening', 'Listening...', '');
-  voiceModeRecognition.onresult = (event) => {
-    captured = '';
-    for (let i = 0; i < event.results.length; i++) captured += event.results[i][0].transcript;
-    if (voiceModeTranscript) voiceModeTranscript.textContent = captured;
-  };
-  voiceModeRecognition.onerror = () => {
-    if (voiceModeActive) setVoiceOrbState('idle', 'Tap Listen to speak again', '');
-  };
-  voiceModeRecognition.onend = () => {
-    if (!voiceModeActive) return;
-    const finalQuery = captured.trim();
-    if (finalQuery) {
-      setVoiceOrbState('thinking', 'Thinking...', finalQuery);
-      promptInput.value = finalQuery;
-      composerForm.requestSubmit();
-    } else {
-      setVoiceOrbState('idle', 'Tap Listen when you are ready', '');
-    }
-  };
-  try { voiceModeRecognition.start(); } catch {}
-}
-
-function openVoiceMode() {
-  if (!voiceModeModal) return;
-  closeAllMenus();
-  voiceModeActive = true;
-  if (!voiceModeModal.open) voiceModeModal.showModal();
-  startVoiceModeListening();
-}
-
-function closeVoiceMode() {
-  voiceModeActive = false;
-  try { voiceModeRecognition?.abort(); } catch {}
-  try { window.speechSynthesis?.cancel(); } catch {}
-  if (activeAbortController) activeAbortController.abort();
-  if (voiceModeModal?.open) voiceModeModal.close();
-}
-
-if (voiceModeBtn) voiceModeBtn.addEventListener('click', openVoiceMode);
-if (closeVoiceModeBtn) closeVoiceModeBtn.addEventListener('click', closeVoiceMode);
-if (voiceModeToggleBtn) voiceModeToggleBtn.addEventListener('click', startVoiceModeListening);
-if (voiceModeInterruptBtn) {
-  voiceModeInterruptBtn.addEventListener('click', () => {
-    try { window.speechSynthesis?.cancel(); } catch {}
-    if (activeAbortController) activeAbortController.abort();
-    setVoiceOrbState('idle', 'Stopped — tap Listen to continue', '');
-  });
-}
-if (voiceModeModal) {
-  voiceModeModal.addEventListener('close', () => {
-    voiceModeActive = false;
-    try { voiceModeRecognition?.abort(); } catch {}
-    try { window.speechSynthesis?.cancel(); } catch {}
-  });
 }
 
 // Writing Studio (Anipathi 1.2 Quill)
