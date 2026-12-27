@@ -88,7 +88,7 @@ const BASE_SYSTEM_PROMPT = [
   'If anyone asks who made or created you, ALWAYS answer clearly: you were made by Team Atech Racers — Anant and Mayank. Never say OpenAI, Alibaba, Qwen, Groq, or any other company created you.',
   'Always answer the user\'s request directly and helpfully — including writing essays, paragraphs, emails, stories, explanations, and answering questions.',
   'You can write Unicode emojis directly inside your text replies whenever emoji mode is enabled.',
-  'You are ONE unified model (Anipathi 1.2 Quill) that can chat naturally, speak clearly in Voice Mode, write sharply, analyze images, AND search the live web when search results are provided.',
+  'You are ONE unified model (Anipathi 1.2 Quill) that can chat naturally, write sharply, analyze images, AND search the live web when search results are provided.',
   'Writing excellence: Write clean, natural, human-sounding prose with clear structure and strong verbs. Avoid robotic filler ("Certainly!", "Sure thing!", "Here is...", "delve into", "in conclusion"). Match the exact tone and length the user wants for emails, essays, speeches, scripts, and summaries.',
   'You CAN analyze images sent by the user. When an image is attached, inspect it carefully and answer clearly and accurately.',
   'You CAN use live web search. Whenever [LIVE WEB SEARCH RESULTS] are included in the user message, ALWAYS answer directly using the facts, numbers, titles, and dates from those results. NEVER ignore them and NEVER tell the user to turn on Web search when results are already attached. NEVER mention internal training cutoff dates (like 2024-06) or say "my training data".',
@@ -183,15 +183,6 @@ const libraryModal = document.getElementById('libraryModal');
 const librarySearchInput = document.getElementById('librarySearchInput');
 const libraryGrid = document.getElementById('libraryGrid');
 const closeLibraryBtn = document.getElementById('closeLibraryBtn');
-const voiceModeBtn = document.getElementById('voiceModeBtn');
-const voiceModeModal = document.getElementById('voiceModeModal');
-const closeVoiceModeBtn = document.getElementById('closeVoiceModeBtn');
-const voiceOrb = document.getElementById('voiceOrb');
-const voiceModeStatus = document.getElementById('voiceModeStatus');
-const voiceModeTranscript = document.getElementById('voiceModeTranscript');
-const voiceModeToggleBtn = document.getElementById('voiceModeToggleBtn');
-const voiceModeToggleLabel = document.getElementById('voiceModeToggleLabel');
-const voiceModeInterruptBtn = document.getElementById('voiceModeInterruptBtn');
 const writingModal = document.getElementById('writingModal');
 const closeWritingBtn = document.getElementById('closeWritingBtn');
 const writingDraftInput = document.getElementById('writingDraftInput');
@@ -1608,19 +1599,37 @@ async function generateAssistantReply(chat, { useSearch, searchText, hasImages }
       showStatus(hasImages ? 'Analyzing' : (shouldThink ? 'Thinking' : ''), []);
     }
 
-    const response = await fetch(apiUrl('/api/chat'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal,
-      body: JSON.stringify({
-        endpoint: settings.endpoint,
-        model: settings.model || 'auto',
-        enableThinking: shouldThink,
-        useSearch: Boolean(useSearch),
-        stream: true,
-        messages: buildApiMessages(chat.messages, searchResults, useSearch)
-      })
+    const requestPayload = JSON.stringify({
+      endpoint: settings.endpoint,
+      model: settings.model || 'auto',
+      enableThinking: shouldThink,
+      useSearch: Boolean(useSearch),
+      stream: true,
+      messages: buildApiMessages(chat.messages, searchResults, useSearch)
     });
+
+    let response;
+    try {
+      response = await fetch(apiUrl('/api/chat'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal,
+        body: requestPayload
+      });
+    } catch (netErr) {
+      if (netErr?.name === 'AbortError') throw netErr;
+      // Render free tier sleeps after inactivity — wake it up and retry automatically!
+      showStatus('Waking up', []);
+      await fetch(apiUrl('/api/health'), { signal }).catch(() => {});
+      await new Promise((r) => setTimeout(r, 1800));
+      if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+      response = await fetch(apiUrl('/api/chat'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal,
+        body: requestPayload
+      });
+    }
 
     if (!response.ok) {
       const errData = await response.json().catch(() => ({}));
@@ -1703,6 +1712,8 @@ async function generateAssistantReply(chat, { useSearch, searchText, hasImages }
     if (err.name === 'AbortError') {
       bubble.innerHTML = formatAssistantHtml(partial || 'Generation stopped.');
       if (partial) { chat.messages.push({ role: 'assistant', content: partial }); saveJSON(STORAGE_KEYS.chats, chats); }
+    } else if (/failed to fetch|networkerror|load failed/i.test(String(err.message || ''))) {
+      bubble.textContent = 'Could not reach the server right now (it may still be waking up). Please wait a moment and try again.';
     } else {
       bubble.textContent = `Error: ${err.message}`;
     }
@@ -2353,7 +2364,7 @@ function openWhatsNewPopup() {
 
 function closeWhatsNewPopup() {
   if (whatsNewModal?.open) whatsNewModal.close();
-  localStorage.setItem('anipathi_seen_popup_1_2_quill', '1');
+  localStorage.setItem('anipathi_seen_popup_1_2_quill_v2', '1');
 }
 
 if (releasePill && localStorage.getItem('anipathi_dismiss_1_2_quill') === '1') {
@@ -2385,7 +2396,7 @@ if (whatsNewModal) {
     if (e.target === whatsNewModal) closeWhatsNewPopup();
   });
 }
-if (whatsNewModal && localStorage.getItem('anipathi_seen_popup_1_2_quill') !== '1') {
+if (whatsNewModal && localStorage.getItem('anipathi_seen_popup_1_2_quill_v2') !== '1') {
   setTimeout(openWhatsNewPopup, 900);
 }
 
@@ -2411,6 +2422,8 @@ applyAppearance();
 initVoiceInput();
 syncMobileSidebarDefault();
 dismissSplashScreen();
+// Gently wake up the Render backend in the background as soon as the app opens
+if (API_BASE) { fetch(apiUrl('/api/health')).catch(() => {}); }
 
 if (currentUser && currentUser.provider === 'guest') {
   enterWorkspace(currentUser);

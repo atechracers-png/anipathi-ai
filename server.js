@@ -729,9 +729,9 @@ async function handleAnipathiChat(req, res, body) {
     temperature: typeof body.temperature === "number" ? body.temperature : 0.65
   };
 
-  // Cap completion tokens on Groq so free-tier 8k TPM limit doesn't reject normal chats
+  // Cap completion tokens on Groq so free-tier TPM limits don't reject normal chats
   if (CLOUD_AI_ENDPOINT && /api\.groq\.com/i.test(targetUrl)) {
-    payload.max_tokens = body.enableThinking ? 1400 : 900;
+    payload.max_tokens = body.enableThinking ? 1200 : 750;
   }
 
   // Fast non-thinking mode for local llama-server (port 8080)
@@ -750,13 +750,27 @@ async function handleAnipathiChat(req, res, body) {
       signal: controller.signal
     });
 
-    // Automatic short retry on Groq 429 TPM rate limit
+    // Automatic retry + backup model fallback on Groq 429 rate limits
     if (upstream.status === 429) {
-      await new Promise((r) => setTimeout(r, 1200));
+      await new Promise((r) => setTimeout(r, 1500));
       upstream = await fetch(targetUrl, {
         method: "POST",
         headers,
         body: JSON.stringify(payload),
+        signal: controller.signal
+      });
+    }
+    if (
+      upstream.status === 429 &&
+      !hasImages &&
+      /api\.groq\.com/i.test(targetUrl) &&
+      payload.model !== "llama-3.3-70b-versatile"
+    ) {
+      const backupPayload = { ...payload, model: "llama-3.3-70b-versatile", max_tokens: 750 };
+      upstream = await fetch(targetUrl, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(backupPayload),
         signal: controller.signal
       });
     }
@@ -779,11 +793,15 @@ async function handleAnipathiChat(req, res, body) {
     if (!upstream.ok) {
       const errText = await upstream.text().catch(() => "");
       let message = `Model server returned HTTP ${upstream.status}.`;
-      try {
-        const parsedErr = JSON.parse(errText);
-        message = parsedErr?.error?.message || parsedErr?.error || message;
-      } catch {
-        if (errText.trim()) message = `${message} ${errText.slice(0, 240)}`;
+      if (upstream.status === 429) {
+        message = "Anipathi is a little busy right now — please wait a few seconds and try again.";
+      } else {
+        try {
+          const parsedErr = JSON.parse(errText);
+          message = parsedErr?.error?.message || parsedErr?.error || message;
+        } catch {
+          if (errText.trim()) message = `${message} ${errText.slice(0, 240)}`;
+        }
       }
       return send(res, upstream.status, { error: message });
     }

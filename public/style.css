@@ -3020,6 +3020,74 @@ body.font-large .composer-input { font-size: 1.06rem; }
   opacity: 0.92;
 }
 
+/* ---------- Floating Animated Bars in 1.2 Quill Popup ---------- */
+.wn-float-bars {
+  position: relative;
+  height: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.wn-float-bar {
+  position: absolute;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+  white-space: nowrap;
+}
+
+.wn-float-bar--1 {
+  top: 2px;
+  left: -4px;
+  animation: wn-float-a 3.8s ease-in-out infinite;
+}
+
+.wn-float-bar--2 {
+  top: 28px;
+  right: -6px;
+  animation: wn-float-b 4.3s ease-in-out infinite;
+}
+
+.wn-float-bar--3 {
+  top: 74px;
+  left: 4px;
+  animation: wn-float-a 4.8s ease-in-out infinite reverse;
+}
+
+@keyframes wn-float-a {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-7px) rotate(1deg); }
+}
+
+@keyframes wn-float-b {
+  0%, 100% { transform: translateY(0) rotate(2deg); }
+  50% { transform: translateY(-8px) rotate(-1deg); }
+}
+
+.whats-new-modal[open] .wn-feature {
+  animation: wn-card-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.whats-new-modal[open] .wn-anim-1 { animation-delay: 0.06s; }
+.whats-new-modal[open] .wn-anim-2 { animation-delay: 0.14s; }
+.whats-new-modal[open] .wn-anim-3 { animation-delay: 0.22s; }
+
+@keyframes wn-card-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 520px) {
+  .wn-float-bars { display: none; }
+}
+
 /* ---------- Anipathi 1.2 Quill: Writing Studio ---------- */
 .writing-modal {
   padding: 0;
