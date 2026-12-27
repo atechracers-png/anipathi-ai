@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "anipathi",
     "public": "public",
     "ignore": [
       "firebase.json",
