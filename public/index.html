@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Anipathi</title>
   <link rel="icon" type="image/png" href="./anipathi-logo.png" />
-  <link rel="stylesheet" href="./style.css?v=16" />
+  <link rel="stylesheet" href="./style.css?v=19" />
 </head>
 <body>
   <!-- Smooth Startup Splash Screen -->
@@ -209,19 +209,40 @@
 
       <div id="messagesList" class="messages-list">
         <div id="emptyState" class="empty-state">
-          <div id="releasePill" class="release-pill" role="button" tabindex="0" title="See what's new in Anipathi 1.2 Quill">
-            <div class="release-pill-icon">
-              <img src="./anipathi-logo.png" alt="Anipathi" />
-            </div>
-            <div class="release-pill-body">
-              <div class="release-pill-top">
-                <span class="release-badge">NEW</span>
-                <strong>Meet Anipathi 1.2 Quill</strong>
+          <div id="releasePill" class="demo-showcase" role="button" tabindex="0" title="Click to explore what's new in Anipathi">
+            <div class="demo-bg-blue" aria-hidden="true"></div>
+            <div class="demo-header">
+              <div class="demo-brand">
+                <img src="./anipathi-logo.png" alt="Anipathi" />
+                <span><strong>Anipathi</strong> · Watch it work</span>
               </div>
-              <div class="release-pill-sub">Writing Studio · Polish · Vision · Auto Search</div>
+              <button id="dismissReleaseBtn" type="button" class="release-dismiss demo-dismiss" aria-label="Dismiss demo">×</button>
             </div>
-            <span class="release-cta">Explore <span aria-hidden="true">→</span></span>
-            <button id="dismissReleaseBtn" type="button" class="release-dismiss" aria-label="Dismiss announcement">×</button>
+
+            <div class="demo-stage" aria-hidden="true">
+              <!-- Fake prompt bar -->
+              <div class="demo-search-bar">
+                <span class="demo-search-icon">⌘</span>
+                <span class="demo-typed-text">build a glowing button</span>
+                <span class="demo-send-dot">↑</span>
+              </div>
+
+              <!-- Animated gliding cursor -->
+              <svg class="demo-cursor" viewBox="0 0 24 24" width="18" height="18" fill="#111" stroke="#fff" stroke-width="1.6">
+                <path d="M4 3l7.2 17 2.4-6.4L20 11.2 4 3z" stroke-linejoin="round"/>
+              </svg>
+
+              <!-- 1s three-dot thinking state -->
+              <div class="demo-thinking-dots">
+                <i></i><i></i><i></i>
+              </div>
+
+              <!-- Fast AI code reply + "Easy as piece of cake" badge -->
+              <div class="demo-reply-card">
+                <div class="demo-code-line"><span class="dc-tag">&lt;button</span> <span class="dc-attr">class</span>=<span class="dc-str">"glow"</span><span class="dc-tag">&gt;</span>Launch<span class="dc-tag">&lt;/button&gt;</span></div>
+                <div class="demo-cake-badge">✦ Easy as a piece of cake</div>
+              </div>
+            </div>
           </div>
           <h2 id="emptyGreeting" class="empty-title">Ready when you are.</h2>
         </div>
@@ -867,6 +888,6 @@
 
   <script src="./config.js?v=6"></script>
   <script type="module" src="./firebase-auth.js?v=6"></script>
-  <script src="./app.js?v=17"></script>
+  <script src="./app.js?v=18"></script>
 </body>
 </html>
