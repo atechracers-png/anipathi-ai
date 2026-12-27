@@ -11,6 +11,58 @@ const CLOUD_AI_API_KEY = String(process.env.AI_API_KEY || "").trim();
 const CLOUD_VISION_MODEL = String(
   process.env.VISION_MODEL || "qwen/qwen3.8-27b"
 ).trim();
+const CEREBRAS_API_KEY = String(process.env.CEREBRAS_API_KEY || "").trim();
+const CEREBRAS_MODEL = String(process.env.CEREBRAS_MODEL || "llama-3.3-70b").trim();
+const OPENROUTER_API_KEY = String(process.env.OPENROUTER_API_KEY || "").trim();
+const OPENROUTER_MODEL = String(
+  process.env.OPENROUTER_MODEL || "meta-llama/llama-3.3-70b-instruct:free"
+).trim();
+const GEMINI_API_KEY = String(process.env.GEMINI_API_KEY || "").trim();
+const GEMINI_MODEL = String(process.env.GEMINI_MODEL || "gemini-2.5-flash").trim();
+const MISTRAL_API_KEY = String(process.env.MISTRAL_API_KEY || "").trim();
+const MISTRAL_MODEL = String(process.env.MISTRAL_MODEL || "mistral-small-latest").trim();
+const NVIDIA_API_KEY = String(process.env.NVIDIA_API_KEY || "").trim();
+const NVIDIA_MODEL = String(process.env.NVIDIA_MODEL || "meta/llama-3.3-70b-instruct").trim();
+const HF_API_KEY = String(process.env.HF_API_KEY || "").trim();
+const HF_MODEL = String(process.env.HF_MODEL || "meta-llama/Llama-3.3-70B-Instruct").trim();
+// Paired specialist models via Hugging Face Inference Providers (enabled by default; override anytime on Render)
+const ENABLE_CODE_MODE = !/^false$/i.test(String(process.env.ENABLE_CODE_MODE || "true"));
+const ENABLE_REASONING_MODE = !/^false$/i.test(String(process.env.ENABLE_REASONING_MODE || "true"));
+const ENABLE_IMAGE_GEN = /^true$/i.test(String(process.env.ENABLE_IMAGE_GEN || ""));
+const HF_CODE_MODEL = String(process.env.CODE_MODEL || "deepseek-ai/DeepSeek-V4.1-Flash").trim();
+const HF_REASONING_MODEL = String(process.env.REASONING_MODEL || "deepseek-ai/DeepSeek-V4.1-Flash").trim();
+const HF_IMAGE_GEN_MODEL = String(
+  process.env.IMAGE_GEN_MODEL || "black-forest-labs/FLUX.1-schnell"
+).trim();
+const TAVILY_API_KEY = String(process.env.TAVILY_API_KEY || "").trim();
+const SERPER_API_KEY = String(process.env.SERPER_API_KEY || "").trim();
+const DAILY_MESSAGE_LIMIT = Math.max(1, Number(process.env.DAILY_MESSAGE_LIMIT || 300));
+const dailyUsageMap = new Map();
+
+function checkDailyLimit(req) {
+  const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "anon")
+    .split(",")[0]
+    .trim();
+  const today = new Date().toISOString().slice(0, 10);
+  const key = `${today}|${ip}`;
+  const count = dailyUsageMap.get(key) || 0;
+  if (count >= DAILY_MESSAGE_LIMIT) {
+    return { allowed: false, used: count, limit: DAILY_MESSAGE_LIMIT, remaining: 0 };
+  }
+  const used = count + 1;
+  dailyUsageMap.set(key, used);
+  if (dailyUsageMap.size > 5000) {
+    for (const k of dailyUsageMap.keys()) {
+      if (!k.startsWith(today)) dailyUsageMap.delete(k);
+    }
+  }
+  return {
+    allowed: true,
+    used,
+    limit: DAILY_MESSAGE_LIMIT,
+    remaining: Math.max(0, DAILY_MESSAGE_LIMIT - used)
+  };
+}
 const ALLOWED_ORIGINS = new Set(
   String(
     process.env.ALLOWED_ORIGINS ||
@@ -102,6 +154,7 @@ function getCorsHeaders(req) {
       "Access-Control-Allow-Origin": origin,
       "Access-Control-Allow-Methods": "GET,POST,PATCH,DELETE,OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type,Authorization",
+      "Access-Control-Expose-Headers": "X-RateLimit-Limit,X-RateLimit-Used,X-RateLimit-Remaining",
       "Vary": "Origin"
     };
   }
@@ -221,6 +274,86 @@ async function performWebSearch(query) {
       site: cleanSite,
       siteUrl: String(cleanSiteUrl).trim()
     });
+  }
+
+  // 0a) Tavily AI Search (best live extracted facts for LLMs — 1,000 free/month)
+  if (TAVILY_API_KEY) {
+    try {
+      const res = await fetch("https://api.tavily.com/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          api_key: TAVILY_API_KEY,
+          query: cleanQuery,
+          search_depth: "basic",
+          include_answer: true,
+          max_results: 5
+        }),
+        signal: AbortSignal.timeout(4500)
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.answer) {
+          addResult("Live Summary", "https://tavily.com", data.answer, "Tavily", "https://tavily.com");
+        }
+        for (const r of data?.results || []) {
+          if (r?.url) addResult(r.title || r.url, r.url, r.content || "");
+        }
+        if (results.length > 0) {
+          const finalTavily = results.slice(0, 5);
+          searchCache.set(cacheKey, { ts: Date.now(), results: finalTavily });
+          return finalTavily;
+        }
+      }
+    } catch {
+      // Fall through to Serper / DDG
+    }
+  }
+
+  // 0b) Serper.dev Google Search (2,500 free Google searches with Knowledge Graph + Answer Box)
+  if (SERPER_API_KEY) {
+    try {
+      const res = await fetch("https://google.serper.dev/search", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-API-KEY": SERPER_API_KEY
+        },
+        body: JSON.stringify({ q: cleanQuery, num: 5 }),
+        signal: AbortSignal.timeout(4000)
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.answerBox?.answer || data?.answerBox?.snippet) {
+          addResult(
+            data.answerBox.title || cleanQuery,
+            data.answerBox.link || "https://www.google.com",
+            data.answerBox.answer || data.answerBox.snippet,
+            "Google",
+            data.answerBox.link || "https://www.google.com"
+          );
+        }
+        if (data?.knowledgeGraph?.description) {
+          addResult(
+            data.knowledgeGraph.title || cleanQuery,
+            data.knowledgeGraph.website || "https://www.google.com",
+            data.knowledgeGraph.description,
+            "Google",
+            data.knowledgeGraph.website || "https://www.google.com"
+          );
+        }
+        for (const r of data?.organic || []) {
+          if (r?.link) addResult(r.title || r.link, r.link, r.snippet || "");
+        }
+        if (results.length > 0) {
+          const finalSerper = results.slice(0, 5);
+          searchCache.set(cacheKey, { ts: Date.now(), results: finalSerper });
+          return finalSerper;
+        }
+      }
+    } catch {
+      // Fall through to DDG
+    }
   }
 
   // 1) Real DuckDuckGo HTML web search (works for live facts, net worth, typos, prices)
@@ -650,20 +783,65 @@ function flattenTextOnlyMessages(messages) {
   });
 }
 
+function detectCodingPrompt(messages) {
+  const lastUser = [...(messages || [])].reverse().find((m) => m?.role === "user");
+  const text =
+    typeof lastUser?.content === "string"
+      ? lastUser.content
+      : Array.isArray(lastUser?.content)
+        ? lastUser.content.map((p) => p?.text || "").join(" ")
+        : "";
+  return /\b(?:code|coding|program|function|script|debug|bug|error|python|javascript|typescript|html|css|sql|java|c\+\+|react|node\.?js|api|regex|algorithm|refactor|compile)\b/i.test(
+    text
+  );
+}
+
 async function handleAnipathiChat(req, res, body) {
+  let quota = null;
+  if (CLOUD_AI_ENDPOINT) {
+    quota = checkDailyLimit(req);
+    if (!quota.allowed) {
+      return send(res, 429, {
+        error: `You've reached today's ${DAILY_MESSAGE_LIMIT}-message fair-use limit. Please come back tomorrow!`
+      });
+    }
+  }
+  const quotaHeaders = quota
+    ? {
+        "X-RateLimit-Limit": String(quota.limit),
+        "X-RateLimit-Used": String(quota.used),
+        "X-RateLimit-Remaining": String(quota.remaining)
+      }
+    : {};
   let targetUrl;
   let selectedModel;
   let cacheKey = "";
   const hasImages = messagesContainImages(body.messages);
+  let useHfSpecialKey = false;
 
   // If server-side Cloud AI env vars are set (Render deployment), use them securely.
-  // Automatically route image requests to Groq's vision model using the SAME API key!
+  // Task-based model pairing:
+  // - Images (Lens)       -> Groq vision model (same AI_API_KEY)
+  // - Coding (Forge 1.3)  -> HF Qwen2.5-Coder-32B (when ENABLE_CODE_MODE=true + HF_API_KEY)
+  // - Reasoning (1.3)     -> HF DeepSeek-R1 (when ENABLE_REASONING_MODE=true + HF_API_KEY)
+  // - Chat & Language     -> Groq primary + 6-provider failover
   if (CLOUD_AI_ENDPOINT) {
     try {
-      targetUrl = resolveEndpointUrl(CLOUD_AI_ENDPOINT);
-      selectedModel = hasImages
-        ? CLOUD_VISION_MODEL
-        : String(process.env.AI_MODEL || MODEL || "openai/gpt-oss-120b");
+      if (hasImages) {
+        targetUrl = resolveEndpointUrl(CLOUD_AI_ENDPOINT);
+        selectedModel = CLOUD_VISION_MODEL;
+      } else if (ENABLE_CODE_MODE && HF_API_KEY && (body.mode === "code" || detectCodingPrompt(body.messages))) {
+        targetUrl = "https://router.huggingface.co/v1/chat/completions";
+        selectedModel = HF_CODE_MODEL;
+        useHfSpecialKey = true;
+      } else if (ENABLE_REASONING_MODE && HF_API_KEY && body.enableThinking) {
+        targetUrl = "https://router.huggingface.co/v1/chat/completions";
+        selectedModel = HF_REASONING_MODEL;
+        useHfSpecialKey = true;
+      } else {
+        targetUrl = resolveEndpointUrl(CLOUD_AI_ENDPOINT);
+        selectedModel = String(process.env.AI_MODEL || MODEL || "openai/gpt-oss-120b");
+      }
     } catch (err) {
       return send(res, 400, { error: err.message });
     }
@@ -713,9 +891,11 @@ async function handleAnipathiChat(req, res, body) {
   }
 
   const wantsStream = body.stream !== false;
-  const apiKey = CLOUD_AI_ENDPOINT
-    ? CLOUD_AI_API_KEY
-    : String(body.apiKey || "").trim();
+  const apiKey = useHfSpecialKey
+    ? HF_API_KEY
+    : CLOUD_AI_ENDPOINT
+      ? CLOUD_AI_API_KEY
+      : String(body.apiKey || "").trim();
   const headers = { "Content-Type": "application/json" };
   if (apiKey) {
     headers["Authorization"] = `Bearer ${apiKey}`;
@@ -750,6 +930,27 @@ async function handleAnipathiChat(req, res, body) {
       signal: controller.signal
     });
 
+    // If a Hugging Face specialist model is unavailable or rate-limited, fall back cleanly to Groq primary
+    if (
+      useHfSpecialKey &&
+      CLOUD_AI_ENDPOINT &&
+      (upstream.status === 400 || upstream.status === 404 || upstream.status === 429 || upstream.status >= 500)
+    ) {
+      upstream = await fetch(resolveEndpointUrl(CLOUD_AI_ENDPOINT), {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(CLOUD_AI_API_KEY ? { Authorization: `Bearer ${CLOUD_AI_API_KEY}` } : {})
+        },
+        body: JSON.stringify({
+          ...payload,
+          model: String(process.env.AI_MODEL || MODEL || "openai/gpt-oss-120b"),
+          max_tokens: body.enableThinking ? 1200 : 750
+        }),
+        signal: controller.signal
+      });
+    }
+
     // Automatic retry + backup model fallback on Groq 429 rate limits
     if (upstream.status === 429) {
       await new Promise((r) => setTimeout(r, 1500));
@@ -773,6 +974,80 @@ async function handleAnipathiChat(req, res, body) {
         body: JSON.stringify(backupPayload),
         signal: controller.signal
       });
+    }
+
+    // 6-provider automatic failover chain:
+    // Groq -> Cerebras -> OpenRouter -> Google Gemini -> Mistral -> NVIDIA NIM
+    const fallbackProviders = [
+      {
+        name: "Cerebras",
+        url: "https://api.cerebras.ai/v1/chat/completions",
+        key: CEREBRAS_API_KEY,
+        model: CEREBRAS_MODEL,
+        skipWithImages: true
+      },
+      {
+        name: "OpenRouter",
+        url: "https://openrouter.ai/api/v1/chat/completions",
+        key: OPENROUTER_API_KEY,
+        model: OPENROUTER_MODEL,
+        extraHeaders: { "HTTP-Referer": "https://anipathi.web.app", "X-Title": "Anipathi AI" }
+      },
+      {
+        name: "Gemini",
+        url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+        key: GEMINI_API_KEY,
+        model: GEMINI_MODEL
+      },
+      {
+        name: "Mistral",
+        url: "https://api.mistral.ai/v1/chat/completions",
+        key: MISTRAL_API_KEY,
+        model: MISTRAL_MODEL,
+        skipWithImages: true
+      },
+      {
+        name: "NVIDIA",
+        url: "https://integrate.api.nvidia.com/v1/chat/completions",
+        key: NVIDIA_API_KEY,
+        model: NVIDIA_MODEL,
+        skipWithImages: true
+      },
+      {
+        name: "HuggingFace",
+        url: "https://router.huggingface.co/v1/chat/completions",
+        key: HF_API_KEY,
+        model: HF_MODEL,
+        skipWithImages: true
+      }
+    ];
+
+    if (CLOUD_AI_ENDPOINT) {
+      for (const provider of fallbackProviders) {
+        if (!(upstream.status === 429 || upstream.status === 402 || upstream.status >= 500)) break;
+        if (!provider.key) continue;
+        if (hasImages && provider.skipWithImages) continue;
+        try {
+          upstream = await fetch(provider.url, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${provider.key}`,
+              ...(provider.extraHeaders || {})
+            },
+            body: JSON.stringify({
+              model: provider.model,
+              messages: safeMessages,
+              stream: wantsStream,
+              temperature: payload.temperature,
+              max_tokens: body.enableThinking ? 1400 : 900
+            }),
+            signal: controller.signal
+          });
+        } catch {
+          // Try next provider cleanly
+        }
+      }
     }
 
     // If a local server version rejects thinking toggle params, retry cleanly without them
@@ -812,6 +1087,7 @@ async function handleAnipathiChat(req, res, body) {
         "Cache-Control": "no-cache, no-transform",
         "Connection": "keep-alive",
         "X-Accel-Buffering": "no",
+        ...quotaHeaders,
         ...getCorsHeaders(req)
       });
 
