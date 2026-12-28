@@ -2629,12 +2629,12 @@ body.font-large .composer-input { font-size: 1.06rem; }
   font-weight: 500;
   border-right: 2px solid var(--copper, #B8734F);
   width: 0;
-  animation: demo-typing 11.5s steps(19, end) infinite;
+  animation: demo-typing 11.5s steps(28, end) infinite;
 }
 
 @keyframes demo-typing {
   0%, 3% { width: 0; border-right-color: var(--copper, #B8734F); }
-  18%, 90% { width: 152px; border-right-color: transparent; }
+  18%, 90% { width: 222px; border-right-color: transparent; }
   97%, 100% { width: 0; border-right-color: transparent; }
 }
 
