@@ -2396,18 +2396,6 @@ const demoExpired = Date.now() - demoStartTs > ONE_WEEK_MS;
 if (releasePill && (localStorage.getItem('anipathi_dismiss_1_3_forge') === '1' || demoExpired)) {
   releasePill.classList.add('is-hidden');
 }
-if (releasePill) {
-  releasePill.addEventListener('click', (e) => {
-    if (e.target.closest('#dismissReleaseBtn')) return;
-    openWhatsNewPopup();
-  });
-  releasePill.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      openWhatsNewPopup();
-    }
-  });
-}
 if (dismissReleaseBtn && releasePill) {
   dismissReleaseBtn.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -2421,9 +2409,6 @@ if (whatsNewModal) {
   whatsNewModal.addEventListener('click', (e) => {
     if (e.target === whatsNewModal) closeWhatsNewPopup();
   });
-}
-if (whatsNewModal && localStorage.getItem('anipathi_seen_popup_1_3_forge') !== '1') {
-  setTimeout(openWhatsNewPopup, 900);
 }
 
 stopBtn.addEventListener('click', () => { if (activeAbortController) activeAbortController.abort(); });
