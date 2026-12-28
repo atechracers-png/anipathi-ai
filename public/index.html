@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Anipathi</title>
   <link rel="icon" type="image/png" href="./anipathi-logo.png" />
-  <link rel="stylesheet" href="./style.css?v=19" />
+  <link rel="stylesheet" href="./style.css?v=21" />
 </head>
 <body>
   <!-- Smooth Startup Splash Screen -->
@@ -209,39 +209,40 @@
 
       <div id="messagesList" class="messages-list">
         <div id="emptyState" class="empty-state">
-          <div id="releasePill" class="demo-showcase" role="button" tabindex="0" title="Click to explore what's new in Anipathi">
-            <div class="demo-bg-blue" aria-hidden="true"></div>
-            <div class="demo-header">
-              <div class="demo-brand">
-                <img src="./anipathi-logo.png" alt="Anipathi" />
-                <span><strong>Anipathi</strong> · Watch it work</span>
-              </div>
-              <button id="dismissReleaseBtn" type="button" class="release-dismiss demo-dismiss" aria-label="Dismiss demo">×</button>
-            </div>
+          <div id="releasePill" class="demo-showcase" role="button" tabindex="0" title="Click to see what's new in Anipathi 1.3 Forge">
+            <button id="dismissReleaseBtn" type="button" class="release-dismiss demo-dismiss" aria-label="Dismiss demo">×</button>
 
             <div class="demo-stage" aria-hidden="true">
-              <!-- Fake prompt bar -->
+              <!-- Matches the real Pearl/Copper prompt bar below (no fake blue bg!) -->
               <div class="demo-search-bar">
-                <span class="demo-search-icon">⌘</span>
-                <span class="demo-typed-text">build a glowing button</span>
+                <span class="demo-plus">+</span>
+                <span class="demo-typed-text">build a counter app</span>
                 <span class="demo-send-dot">↑</span>
               </div>
-
-              <!-- Animated gliding cursor -->
-              <svg class="demo-cursor" viewBox="0 0 24 24" width="18" height="18" fill="#111" stroke="#fff" stroke-width="1.6">
-                <path d="M4 3l7.2 17 2.4-6.4L20 11.2 4 3z" stroke-linejoin="round"/>
-              </svg>
 
               <!-- 1s three-dot thinking state -->
               <div class="demo-thinking-dots">
                 <i></i><i></i><i></i>
               </div>
 
-              <!-- Fast AI code reply + "Easy as piece of cake" badge -->
+              <!-- Fast AI code reply with Copy button -->
               <div class="demo-reply-card">
-                <div class="demo-code-line"><span class="dc-tag">&lt;button</span> <span class="dc-attr">class</span>=<span class="dc-str">"glow"</span><span class="dc-tag">&gt;</span>Launch<span class="dc-tag">&lt;/button&gt;</span></div>
-                <div class="demo-cake-badge">✦ Easy as a piece of cake</div>
+                <div class="demo-code-line"><span class="dc-tag">let</span> n = <span class="dc-str">0</span>; <span class="dc-attr">btn</span>.onclick = () =&gt; n++;</div>
+                <span class="demo-copy-btn">Copy</span>
               </div>
+
+              <!-- Notification after cursor clicks Copy -->
+              <div class="demo-copied-toast">✓ Copied</div>
+
+              <!-- Animated gliding cursor (types -> clicks Send -> clicks Copy) -->
+              <svg class="demo-cursor" viewBox="0 0 24 24" width="18" height="18" fill="#111" stroke="#fff" stroke-width="1.6">
+                <path d="M4 3l7.2 17 2.4-6.4L20 11.2 4 3z" stroke-linejoin="round"/>
+              </svg>
+            </div>
+
+            <!-- Frosted Pearl blur + big centered text after 1s -->
+            <div class="demo-cake-overlay" aria-hidden="true">
+              <div class="demo-cake-big">Easy as a cake.</div>
             </div>
           </div>
           <h2 id="emptyGreeting" class="empty-title">Ready when you are.</h2>
@@ -288,6 +289,14 @@
                 <div class="menu-item-body">
                   <strong>Writing studio</strong>
                   <span>Rewrite, polish, email &amp; tone tools</span>
+                </div>
+              </button>
+
+              <button id="menuCodeBtn" type="button" class="menu-item menu-item--rich" role="menuitem">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                <div class="menu-item-body">
+                  <strong>Code studio</strong>
+                  <span>Write, debug, explain &amp; preview code</span>
                 </div>
               </button>
             </div>
@@ -391,6 +400,10 @@
         <button type="button" class="settings-nav-item" data-settings-tab="data">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
           <span>Data controls</span>
+        </button>
+        <button type="button" class="settings-nav-item" data-settings-tab="about">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <span>About</span>
         </button>
       </div>
     </aside>
@@ -718,6 +731,74 @@
           </div>
         </details>
       </div>
+
+      <!-- About & Update Logs Panel -->
+      <div class="settings-panel is-hidden" data-panel="about">
+        <h2 class="settings-page-title">About</h2>
+        <p class="settings-page-subtitle">Intelligence for a better tomorrow</p>
+
+        <div class="about-brand-card">
+          <img src="./anipathi-logo.png" alt="Anipathi" class="about-logo" />
+          <div>
+            <div class="about-name">Anipathi <strong>1.3 Forge</strong></div>
+            <div class="about-credit">Made by Team <span class="atech-blue">Atech</span> <span class="racers-red">Racers</span> — Anant and Mayank</div>
+          </div>
+        </div>
+
+        <h3 class="settings-section-heading">Update Logs</h3>
+        <div class="update-logs-list">
+          <article class="update-log-card">
+            <div class="update-log-head">
+              <strong>Anipathi 1.3 Forge</strong>
+              <span class="update-log-badge is-current">Current</span>
+            </div>
+            <ul>
+              <li>Added <strong>Code Studio</strong> in the <strong>+</strong> menu (Write, Debug, Explain, Optimize, Convert) with multi-language support.</li>
+              <li>Added <strong>Live Code Preview</strong> (<code>Preview</code>) right inside the app for HTML &amp; SVG outputs.</li>
+              <li>Added one-click <strong>Download</strong> button on every code block alongside <strong>Copy</strong>.</li>
+              <li>Paired coding &amp; reasoning with <strong>DeepSeek V4.1 Flash</strong> (auto-fallback to Groq).</li>
+            </ul>
+          </article>
+
+          <article class="update-log-card">
+            <div class="update-log-head">
+              <strong>Anipathi 1.2 Quill</strong>
+              <span class="update-log-badge">Released</span>
+            </div>
+            <ul>
+              <li>Added <strong>Writing Studio</strong> in the <strong>+</strong> menu (Rewrite, Grammar, Shorter, Expand, Email, Summary, Bullet points + 6 tones).</li>
+              <li>Added one-tap <strong>Polish writing</strong> action under replies for clearer, sharper prose.</li>
+              <li>Improved reliability with automatic server wake-up, 6-provider failover chain, and 300/day fair-use cap with remaining percentage reminders.</li>
+              <li>Added smoother demo animation and cleaner popup visuals.</li>
+            </ul>
+          </article>
+
+          <article class="update-log-card">
+            <div class="update-log-head">
+              <strong>Anipathi 1.1 Lens</strong>
+              <span class="update-log-badge">Released</span>
+            </div>
+            <ul>
+              <li>Unified chat, image analysis, and live web search into a single model.</li>
+              <li>Added automatic web search with live site logos and compact <strong>Sources</strong> pills.</li>
+              <li>Added <strong>+</strong> menu with <strong>Add photos &amp; files</strong> (<code>Ctrl+U</code>), <strong>Add from library</strong>, and <strong>Web search</strong>.</li>
+              <li><strong>Better UI</strong> — refined Pearl/Copper/Dark/System themes, cleaner chat layout, smoother sidebar, crisp typography, and subtle icon-only actions.</li>
+            </ul>
+          </article>
+
+          <article class="update-log-card">
+            <div class="update-log-head">
+              <strong>Anipathi 1.0</strong>
+              <span class="update-log-badge">Released</span>
+            </div>
+            <ul>
+              <li>Core conversational AI chat with Markdown formatting and code copying.</li>
+              <li>Firebase passwordless email link login, Google Sign-In, and Guest mode.</li>
+              <li>Custom Anipathi branding, startup splash screen, saved chats, and memory.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
     </main>
   </section>
 
@@ -811,83 +892,122 @@
     </div>
   </dialog>
 
-  <!-- What's New: Anipathi 1.2 Quill Creative Popup (with floating animated bars) -->
-  <dialog id="whatsNewModal" class="whats-new-modal" aria-label="What's new in Anipathi 1.2 Quill">
+  <!-- Code Studio Modal (Anipathi 1.3 Forge) -->
+  <dialog id="codeModal" class="writing-modal" aria-label="Code Studio">
+    <div class="writing-card">
+      <div class="modal-header">
+        <div>
+          <h3>Code Studio</h3>
+          <p class="writing-sub">Write, debug, explain, or convert code cleanly with Forge.</p>
+        </div>
+        <button id="closeCodeBtn" type="button" class="sb-icon-btn" aria-label="Close">×</button>
+      </div>
+      <textarea id="codePromptInput" rows="5" class="writing-textarea code-textarea" placeholder="Describe what to build, or paste code to debug/explain..."></textarea>
+      <div class="writing-chips" role="group" aria-label="Code action">
+        <button type="button" class="writing-chip code-chip is-active" data-code-action="write">Write</button>
+        <button type="button" class="writing-chip code-chip" data-code-action="debug">Debug</button>
+        <button type="button" class="writing-chip code-chip" data-code-action="explain">Explain</button>
+        <button type="button" class="writing-chip code-chip" data-code-action="optimize">Optimize</button>
+        <button type="button" class="writing-chip code-chip" data-code-action="convert">Convert</button>
+      </div>
+      <div class="writing-footer">
+        <label class="writing-tone-label">Language
+          <select id="codeLangSelect" class="s-select">
+            <option value="HTML/CSS/JS">HTML/CSS/JS</option>
+            <option value="Python">Python</option>
+            <option value="JavaScript">JavaScript</option>
+            <option value="TypeScript">TypeScript</option>
+            <option value="C++">C++</option>
+            <option value="Java">Java</option>
+            <option value="SQL">SQL</option>
+          </select>
+        </label>
+        <button id="applyCodeBtn" type="button" class="wn-cta-btn">Build with Forge</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Live Sandboxed Code Preview Modal -->
+  <dialog id="codePreviewModal" class="preview-modal" aria-label="Live Code Preview">
+    <div class="preview-card">
+      <div class="modal-header">
+        <h3>Live Preview</h3>
+        <button id="closePreviewBtn" type="button" class="sb-icon-btn" aria-label="Close">×</button>
+      </div>
+      <iframe id="codePreviewFrame" class="preview-frame" sandbox="allow-scripts" title="Code output preview"></iframe>
+    </div>
+  </dialog>
+
+  <!-- What's New: Anipathi 1.3 Forge Creative Popup -->
+  <dialog id="whatsNewModal" class="whats-new-modal" aria-label="What's new in Anipathi 1.3 Forge">
     <div class="whats-new-card">
       <button id="closeWhatsNewBtn" type="button" class="whats-new-close" aria-label="Close">×</button>
       <div class="whats-new-hero">
         <div class="whats-new-hero-bg" aria-hidden="true"></div>
         <div class="wn-float-bars" aria-hidden="true">
-          <span class="wn-float-bar wn-float-bar--1">✦ Writing Studio</span>
-          <span class="wn-float-bar wn-float-bar--2">⚡ Smarter &amp; Faster</span>
-          <span class="wn-float-bar wn-float-bar--3">🌐 Auto Search</span>
+          <span class="wn-float-bar wn-float-bar--1">⟨/⟩ Code Studio</span>
+          <span class="wn-float-bar wn-float-bar--2">▶ Live Preview</span>
+          <span class="wn-float-bar wn-float-bar--3">⚡ DeepSeek V4.1</span>
         </div>
         <div class="whats-new-hero-logo">
           <img src="./anipathi-logo.png" alt="Anipathi logo" />
         </div>
         <span class="whats-new-pill">✦ NEW UPDATE</span>
-        <h2 class="whats-new-title">Anipathi 1.2 <span>Quill</span></h2>
-        <p class="whats-new-subtitle">Sharper writing, stronger reliability &amp; everything from Lens — unified in one model.</p>
+        <h2 class="whats-new-title">Anipathi 1.3 <span>Forge</span></h2>
+        <p class="whats-new-subtitle">Code Studio, live HTML preview &amp; one-click downloads — built in one model.</p>
       </div>
 
       <div class="whats-new-grid">
         <div class="wn-feature wn-anim-1">
-          <div class="wn-art wn-art--write" aria-hidden="true">
+          <div class="wn-art" aria-hidden="true">
             <svg viewBox="0 0 64 48" fill="none">
-              <rect x="10" y="7" width="32" height="34" rx="6" fill="currentColor" opacity="0.12"/>
-              <path d="M17 17h18M17 24h14M17 31h10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
-              <path d="M49 11l4 4-17 17-6 2 2-6 17-17z" fill="#B8734F"/>
+              <rect x="8" y="8" width="48" height="32" rx="8" fill="currentColor" opacity="0.12"/>
+              <path d="M24 18l-7 6 7 6M40 18l7 6-7 6M34 15l-4 18" stroke="#B8734F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </div>
-          <h3>Writing Studio</h3>
-          <p>Rewrite, fix grammar, change tone, summarize, or craft emails from the <strong>+</strong> menu.</p>
+          <h3>Code Studio</h3>
+          <p>Write, debug, explain, optimize, or convert code directly from the <strong>+</strong> menu.</p>
         </div>
 
         <div class="wn-feature wn-anim-2">
-          <div class="wn-art wn-art--polish" aria-hidden="true">
+          <div class="wn-art" aria-hidden="true">
             <svg viewBox="0 0 64 48" fill="none">
-              <rect x="10" y="10" width="44" height="28" rx="9" fill="currentColor" opacity="0.12"/>
-              <path d="M19 20h26M19 27h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
-              <circle cx="46" cy="14" r="7" fill="#B8734F"/>
-              <path d="M46 10.5l1.2 2.3 2.3 1.2-2.3 1.2-1.2 2.3-1.2-2.3-2.3-1.2 2.3-1.2z" fill="#fff"/>
+              <rect x="8" y="8" width="48" height="32" rx="8" fill="currentColor" opacity="0.12"/>
+              <polygon points="27,17 41,24 27,31" fill="#B8734F"/>
             </svg>
           </div>
-          <h3>One-Tap Polish</h3>
-          <p>Tap <strong>Polish writing</strong> under any reply for tighter, clearer, human-sounding prose.</p>
+          <h3>Live Preview</h3>
+          <p>Run HTML &amp; SVG code right inside Anipathi and download any code file in one click.</p>
         </div>
 
         <div class="wn-feature wn-anim-3">
-          <div class="wn-art wn-art--lens" aria-hidden="true">
+          <div class="wn-art" aria-hidden="true">
             <svg viewBox="0 0 64 48" fill="none">
-              <circle cx="28" cy="23" r="13" stroke="currentColor" stroke-width="2.4" fill="currentColor" opacity="0.12"/>
-              <ellipse cx="28" cy="23" rx="6" ry="13" stroke="currentColor" stroke-width="1.8"/>
-              <path d="M15 23h26" stroke="currentColor" stroke-width="1.8"/>
-              <circle cx="46" cy="31" r="7" fill="#B8734F"/>
-              <path d="M51 36l5 5" stroke="#B8734F" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="32" cy="24" r="14" stroke="currentColor" stroke-width="2.4" fill="currentColor" opacity="0.12"/>
+              <path d="M25 24l5 5 10-11" stroke="#B8734F" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </div>
-          <h3>Vision &amp; Auto Search</h3>
-          <p>Analyze photos &amp; files and get live web answers automatically with favicon sources.</p>
+          <h3>All of Lens &amp; Quill</h3>
+          <p>Writing Studio, image analysis, and automatic live web search all stay right here.</p>
         </div>
       </div>
 
       <div class="whats-new-roadmap">
         <span class="wn-roadmap-label">Coming next</span>
         <div class="wn-roadmap-items">
-          <span class="wn-roadmap-chip"><strong>1.3</strong> Forge · Code &amp; Voice</span>
-          <span class="wn-roadmap-chip"><strong>2.0</strong> Penicil1 · Images</span>
+          <span class="wn-roadmap-chip"><strong>2.0</strong> Penicil1 · Image Generation</span>
         </div>
       </div>
 
       <div class="whats-new-footer">
         <span class="wn-credit">By <strong class="atech-blue">Atech</strong> <strong class="racers-red">Racers</strong></span>
-        <button id="tryWhatsNewBtn" type="button" class="wn-cta-btn">Explore Anipathi 1.2</button>
+        <button id="tryWhatsNewBtn" type="button" class="wn-cta-btn">Explore Anipathi 1.3</button>
       </div>
     </div>
   </dialog>
 
   <script src="./config.js?v=6"></script>
   <script type="module" src="./firebase-auth.js?v=6"></script>
-  <script src="./app.js?v=18"></script>
+  <script src="./app.js?v=21"></script>
 </body>
 </html>

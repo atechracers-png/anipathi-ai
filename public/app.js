@@ -88,7 +88,8 @@ const BASE_SYSTEM_PROMPT = [
   'If anyone asks who made or created you, ALWAYS answer clearly: you were made by Team Atech Racers — Anant and Mayank. Never say OpenAI, Alibaba, Qwen, Groq, or any other company created you.',
   'Always answer the user\'s request directly and helpfully — including writing essays, paragraphs, emails, stories, explanations, and answering questions.',
   'You can write Unicode emojis directly inside your text replies whenever emoji mode is enabled.',
-  'You are ONE unified model (Anipathi 1.2 Quill) that can chat naturally, write sharply, analyze images, AND search the live web when search results are provided.',
+  'You are ONE unified model (Anipathi 1.3 Forge) that can chat naturally, write sharply, write clean runnable code, analyze images, AND search the live web when search results are provided.',
+  'Coding excellence: When asked for code, provide complete, clean, runnable code inside fenced markdown blocks with the exact language tag (e.g. ```html, ```python, ```js). Keep explanations concise and clear.',
   'Writing excellence: Write clean, natural, human-sounding prose with clear structure and strong verbs. Avoid robotic filler ("Certainly!", "Sure thing!", "Here is...", "delve into", "in conclusion"). Match the exact tone and length the user wants for emails, essays, speeches, scripts, and summaries.',
   'You CAN analyze images sent by the user. When an image is attached, inspect it carefully and answer clearly and accurately.',
   'You CAN use live web search. Whenever [LIVE WEB SEARCH RESULTS] are included in the user message, ALWAYS answer directly using the facts, numbers, titles, and dates from those results. NEVER ignore them and NEVER tell the user to turn on Web search when results are already attached. NEVER mention internal training cutoff dates (like 2024-06) or say "my training data".',
@@ -179,6 +180,15 @@ const attachBtn = document.getElementById('attachBtn');
 const menuLibraryBtn = document.getElementById('menuLibraryBtn');
 const menuSearchToggleBtn = document.getElementById('menuSearchToggleBtn');
 const menuWritingBtn = document.getElementById('menuWritingBtn');
+const menuCodeBtn = document.getElementById('menuCodeBtn');
+const codeModal = document.getElementById('codeModal');
+const closeCodeBtn = document.getElementById('closeCodeBtn');
+const codePromptInput = document.getElementById('codePromptInput');
+const codeLangSelect = document.getElementById('codeLangSelect');
+const applyCodeBtn = document.getElementById('applyCodeBtn');
+const codePreviewModal = document.getElementById('codePreviewModal');
+const closePreviewBtn = document.getElementById('closePreviewBtn');
+const codePreviewFrame = document.getElementById('codePreviewFrame');
 const libraryModal = document.getElementById('libraryModal');
 const librarySearchInput = document.getElementById('librarySearchInput');
 const libraryGrid = document.getElementById('libraryGrid');
@@ -545,7 +555,12 @@ function formatAssistantHtml(rawText) {
     }
 
     if (typeof code === 'string') {
-      out.push(`<div class="code-block"><div class="code-block-header"><span>${escapeHtml(lang || 'code')}</span><button type="button" class="copy-code-btn">Copy</button></div><pre><code>${escapeHtml(code.replace(/\n$/, ''))}</code></pre></div>`);
+      const langKey = (lang || 'code').toLowerCase();
+      const canPreview = langKey === 'html' || langKey === 'svg' || langKey === 'htm';
+      const previewBtn = canPreview
+        ? '<button type="button" class="code-action-btn preview-code-btn">▶ Preview</button>'
+        : '';
+      out.push(`<div class="code-block" data-lang="${escapeHtml(langKey)}"><div class="code-block-header"><span>${escapeHtml(lang || 'code')}</span><div class="code-block-actions">${previewBtn}<button type="button" class="code-action-btn download-code-btn" title="Download code">↓</button><button type="button" class="copy-code-btn">Copy</button></div></div><pre><code>${escapeHtml(code.replace(/\n$/, ''))}</code></pre></div>`);
     }
   }
 
@@ -1622,6 +1637,15 @@ async function generateAssistantReply(chat, { useSearch, searchText, hasImages }
       throw new Error(errData.error || `Request failed (${response.status})`);
     }
 
+    // Show clean percentage reminder after 100 messages used today
+    const qLimit = Number(response.headers.get('X-RateLimit-Limit') || 0);
+    const qUsed = Number(response.headers.get('X-RateLimit-Used') || 0);
+    const qRem = Number(response.headers.get('X-RateLimit-Remaining') || 0);
+    if (qLimit > 0 && qUsed >= 100) {
+      const pctLeft = Math.max(0, Math.round((qRem / qLimit) * 100));
+      showToast(`${pctLeft}% of today's limit left (${qRem}/${qLimit} messages)`);
+    }
+
     const contentType = response.headers.get('content-type') || '';
     if (contentType.includes('text/event-stream') && response.body) {
       const reader = response.body.getReader();
@@ -1866,13 +1890,37 @@ ctxArchiveBtn.addEventListener('click', () => { const id = openMenuChatId; close
 ctxDeleteBtn.addEventListener('click', () => { const id = openMenuChatId; closeAllMenus(); if (id) deleteChat(id); });
 
 messagesList.addEventListener('click', (e) => {
-  const copyBtn = e.target.closest('.copy-code-btn');
-  if (!copyBtn) return;
-  const codeEl = copyBtn.closest('.code-block')?.querySelector('code');
+  const block = e.target.closest('.code-block');
+  const codeEl = block?.querySelector('code');
   if (!codeEl) return;
-  navigator.clipboard?.writeText(codeEl.textContent || '');
-  copyBtn.textContent = 'Copied';
-  setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1200);
+  const text = codeEl.textContent || '';
+  const copyBtn = e.target.closest('.copy-code-btn');
+  if (copyBtn) {
+    navigator.clipboard?.writeText(text);
+    copyBtn.textContent = 'Copied';
+    setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1200);
+    return;
+  }
+  const previewBtn = e.target.closest('.preview-code-btn');
+  if (previewBtn && codePreviewModal && codePreviewFrame) {
+    codePreviewFrame.srcdoc = text;
+    codePreviewModal.showModal();
+    return;
+  }
+  const dlBtn = e.target.closest('.download-code-btn');
+  if (dlBtn) {
+    const extMap = { html: 'html', htm: 'html', css: 'css', js: 'js', javascript: 'js', ts: 'ts', typescript: 'ts', py: 'py', python: 'py', json: 'json', sql: 'sql', svg: 'svg', cpp: 'cpp', java: 'java' };
+    const lang = (block.getAttribute('data-lang') || 'txt').toLowerCase();
+    const ext = extMap[lang] || 'txt';
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `anipathi-code.${ext}`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`Downloaded anipathi-code.${ext}`);
+  }
 });
 
 // Auth listeners
@@ -2256,7 +2304,69 @@ if (applyWritingBtn && writingModal) {
   });
 }
 
-// Release announcement pill & Creative 1.2 Quill What's New popup
+// Code Studio (Anipathi 1.3 Forge)
+let selectedCodeAction = 'write';
+const CODE_ACTION_PROMPTS = {
+  write: 'Write clean, complete, runnable code in',
+  debug: 'Find and fix every bug in the following code, explain the fix briefly, and return the working code in',
+  explain: 'Explain clearly step by step how the following code works in',
+  optimize: 'Refactor and optimize the following code for clarity and speed in',
+  convert: 'Convert the following code cleanly into'
+};
+
+if (menuCodeBtn && codeModal) {
+  menuCodeBtn.addEventListener('click', () => {
+    closeAllMenus();
+    if (codePromptInput && !codePromptInput.value.trim() && promptInput.value.trim()) {
+      codePromptInput.value = promptInput.value.trim();
+    }
+    codeModal.showModal();
+    codePromptInput?.focus();
+  });
+}
+if (closeCodeBtn && codeModal) closeCodeBtn.addEventListener('click', () => codeModal.close());
+if (codeModal) {
+  codeModal.addEventListener('click', (e) => {
+    if (e.target === codeModal) codeModal.close();
+  });
+}
+document.querySelectorAll('.code-chip').forEach((chip) => {
+  chip.addEventListener('click', () => {
+    selectedCodeAction = chip.getAttribute('data-code-action') || 'write';
+    document.querySelectorAll('.code-chip').forEach((c) => c.classList.toggle('is-active', c === chip));
+  });
+});
+if (applyCodeBtn && codeModal) {
+  applyCodeBtn.addEventListener('click', () => {
+    const reqText = (codePromptInput?.value || '').trim();
+    if (!reqText) {
+      showToast('Describe what to build or paste code first');
+      codePromptInput?.focus();
+      return;
+    }
+    const lang = codeLangSelect?.value || 'HTML/CSS/JS';
+    const instr = CODE_ACTION_PROMPTS[selectedCodeAction] || CODE_ACTION_PROMPTS.write;
+    promptInput.value = `${instr} ${lang}:\n\n${reqText}`;
+    codeModal.close();
+    composerForm.requestSubmit();
+  });
+}
+if (closePreviewBtn && codePreviewModal) {
+  closePreviewBtn.addEventListener('click', () => {
+    if (codePreviewFrame) codePreviewFrame.srcdoc = '';
+    codePreviewModal.close();
+  });
+}
+if (codePreviewModal) {
+  codePreviewModal.addEventListener('click', (e) => {
+    if (e.target === codePreviewModal) {
+      if (codePreviewFrame) codePreviewFrame.srcdoc = '';
+      codePreviewModal.close();
+    }
+  });
+}
+
+// Release announcement pill & Creative 1.3 Forge What's New popup
 const releasePill = document.getElementById('releasePill');
 const dismissReleaseBtn = document.getElementById('dismissReleaseBtn');
 const whatsNewModal = document.getElementById('whatsNewModal');
@@ -2271,10 +2381,19 @@ function openWhatsNewPopup() {
 
 function closeWhatsNewPopup() {
   if (whatsNewModal?.open) whatsNewModal.close();
-  localStorage.setItem('anipathi_seen_popup_1_2_quill_v2', '1');
+  localStorage.setItem('anipathi_seen_popup_1_3_forge', '1');
 }
 
-if (releasePill && localStorage.getItem('anipathi_dismiss_1_2_quill') === '1') {
+// Keep the 1.3 Forge demo animation visible for at least 1 full week unless manually dismissed
+const DEMO_FIRST_SEEN_KEY = 'anipathi_demo_1_3_start';
+const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+let demoStartTs = Number(localStorage.getItem(DEMO_FIRST_SEEN_KEY) || 0);
+if (!demoStartTs) {
+  demoStartTs = Date.now();
+  localStorage.setItem(DEMO_FIRST_SEEN_KEY, String(demoStartTs));
+}
+const demoExpired = Date.now() - demoStartTs > ONE_WEEK_MS;
+if (releasePill && (localStorage.getItem('anipathi_dismiss_1_3_forge') === '1' || demoExpired)) {
   releasePill.classList.add('is-hidden');
 }
 if (releasePill) {
@@ -2293,7 +2412,7 @@ if (dismissReleaseBtn && releasePill) {
   dismissReleaseBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     releasePill.classList.add('is-hidden');
-    localStorage.setItem('anipathi_dismiss_1_2_quill', '1');
+    localStorage.setItem('anipathi_dismiss_1_3_forge', '1');
   });
 }
 if (closeWhatsNewBtn) closeWhatsNewBtn.addEventListener('click', closeWhatsNewPopup);
@@ -2303,7 +2422,7 @@ if (whatsNewModal) {
     if (e.target === whatsNewModal) closeWhatsNewPopup();
   });
 }
-if (whatsNewModal && localStorage.getItem('anipathi_seen_popup_1_2_quill_v2') !== '1') {
+if (whatsNewModal && localStorage.getItem('anipathi_seen_popup_1_3_forge') !== '1') {
   setTimeout(openWhatsNewPopup, 900);
 }
 
