@@ -211,6 +211,9 @@ const emptySuggestions = document.getElementById('emptySuggestions');
 
 // Full-Page Settings View DOM
 const settingsView = document.getElementById('settingsView');
+const settingsSidebar = document.getElementById('settingsSidebar');
+const settingsDrawerBackdrop = document.getElementById('settingsDrawerBackdrop');
+const settingsMenuToggleBtn = document.getElementById('settingsMenuToggleBtn');
 const backToAppBtn = document.getElementById('backToAppBtn');
 const settingsSearchInput = document.getElementById('settingsSearchInput');
 const settingsProfileCardBtn = document.getElementById('settingsProfileCardBtn');
@@ -728,6 +731,22 @@ function switchSettingsTab(tab) {
   });
   document.querySelectorAll('.settings-panel').forEach((panel) => {
     panel.classList.toggle('is-hidden', panel.getAttribute('data-panel') !== tab);
+  });
+  if (settingsSidebar) settingsSidebar.classList.remove('is-open');
+  if (settingsDrawerBackdrop) settingsDrawerBackdrop.classList.add('is-hidden');
+}
+
+if (settingsMenuToggleBtn && settingsSidebar) {
+  settingsMenuToggleBtn.addEventListener('click', () => {
+    const willOpen = !settingsSidebar.classList.contains('is-open');
+    settingsSidebar.classList.toggle('is-open', willOpen);
+    if (settingsDrawerBackdrop) settingsDrawerBackdrop.classList.toggle('is-hidden', !willOpen);
+  });
+}
+if (settingsDrawerBackdrop && settingsSidebar) {
+  settingsDrawerBackdrop.addEventListener('click', () => {
+    settingsSidebar.classList.remove('is-open');
+    settingsDrawerBackdrop.classList.add('is-hidden');
   });
 }
 

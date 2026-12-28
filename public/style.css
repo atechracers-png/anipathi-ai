@@ -2477,10 +2477,54 @@ body.font-large .composer-input { font-size: 1.06rem; }
     display: none;
   }
 
-  .settings-view { flex-direction: column; }
-  .settings-sidebar { width: 100%; max-height: 210px; border-right: none; border-bottom: 1px solid var(--border); }
-  .settings-main { padding: 24px 18px; }
+  .settings-view { flex-direction: column; position: relative; }
+  .settings-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(280px, 82vw);
+    max-height: 100vh;
+    z-index: 120;
+    border-right: 1px solid var(--border);
+    border-bottom: none;
+    background: var(--pearl, #F7F5F1);
+    transform: translateX(-104%);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 10px 0 32px rgba(0, 0, 0, 0.18);
+  }
+  .settings-sidebar.is-open { transform: translateX(0); }
+  .settings-drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 110;
+    background: rgba(0, 0, 0, 0.34);
+  }
+  .settings-mobile-topbar {
+    display: flex !important;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .settings-main { padding: 16px 16px 28px; }
   .settings-row { flex-wrap: wrap; }
+}
+
+.settings-mobile-topbar {
+  display: none;
+}
+
+.settings-mobile-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border, rgba(37, 37, 37, 0.14));
+  background: var(--surface, #fff);
+  color: var(--charcoal, #252525);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 /* ---------- Live Search Logo & Favicon Stack ---------- */

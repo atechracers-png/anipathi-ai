@@ -289,7 +289,7 @@ async function performWebSearch(query) {
           include_answer: true,
           max_results: 5
         }),
-        signal: AbortSignal.timeout(4500)
+        signal: AbortSignal.timeout(2200)
       });
       if (res.ok) {
         const data = await res.json();
@@ -320,7 +320,7 @@ async function performWebSearch(query) {
           "X-API-KEY": SERPER_API_KEY
         },
         body: JSON.stringify({ q: cleanQuery, num: 5 }),
-        signal: AbortSignal.timeout(4000)
+        signal: AbortSignal.timeout(2000)
       });
       if (res.ok) {
         const data = await res.json();
@@ -367,7 +367,7 @@ async function performWebSearch(query) {
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
           "Accept-Language": "en-US,en;q=0.9"
         },
-        signal: AbortSignal.timeout(3500)
+        signal: AbortSignal.timeout(1800)
       });
       if (!res.ok) return;
       const html = await res.text();
@@ -399,7 +399,7 @@ async function performWebSearch(query) {
         "&hl=en-US&gl=US&ceid=US:en";
       const res = await fetch(apiUrl, {
         headers: { "User-Agent": "Anipathi/1.1" },
-        signal: AbortSignal.timeout(3500)
+        signal: AbortSignal.timeout(1800)
       });
       if (!res.ok) return;
       const xml = await res.text();
@@ -443,7 +443,15 @@ async function performWebSearch(query) {
     }
   })();
 
-  await Promise.allSettled([ddgHtmlTask, newsTask, ddgApiTask]);
+  // Return fast as soon as the first provider returns >=2 hits (target: 3-4s total reply)
+  await Promise.race([
+    Promise.allSettled([ddgHtmlTask, newsTask, ddgApiTask]),
+    (async () => {
+      await Promise.race([ddgHtmlTask, newsTask]);
+      if (results.length >= 2) return;
+      await Promise.allSettled([ddgHtmlTask, newsTask, ddgApiTask]);
+    })()
+  ]);
 
   if (results.length === 0) {
     try {
