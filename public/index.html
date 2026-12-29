@@ -24,7 +24,7 @@
     "url": "https://anipathi.web.app/"
   }
   </script>
-  <link rel="stylesheet" href="./style.css?v=27" />
+  <link rel="stylesheet" href="./style.css?v=29" />
 </head>
 <body>
   <!-- Smooth Startup Splash Screen -->
@@ -346,6 +346,12 @@
               </button>
             </div>
           </div>
+
+          <span id="imagineInlineChip" class="inline-mode-chip is-hidden" role="status">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+            <span>Pencil 1</span>
+            <button id="removeImagineChipBtn" type="button" class="inline-chip-remove" aria-label="Remove image mode">×</button>
+          </span>
 
           <textarea id="promptInput" rows="1" class="composer-input" placeholder="Ask Anipathi" autocomplete="off"></textarea>
 
@@ -1167,6 +1173,6 @@
     </div>
   </dialog>
 
-  <script src="./app.js?v=28"></script>
+  <script src="./app.js?v=29"></script>
 </body>
 </html>

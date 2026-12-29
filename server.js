@@ -1446,20 +1446,30 @@ async function handle(req, res) {
           : { width: 768, height: 768 };
 
     try {
-      const hfUrl = `https://router.huggingface.co/hf-inference/models/${HF_IMAGE_GEN_MODEL}`;
-      const hfRes = await fetch(hfUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${HF_API_KEY}`,
-          Accept: "image/png"
-        },
-        body: JSON.stringify({
-          inputs: fullPrompt,
-          parameters: { width: dims.width, height: dims.height }
-        }),
-        signal: AbortSignal.timeout(45000)
-      });
+      const modelsToTry = [
+        HF_IMAGE_GEN_MODEL,
+        "stabilityai/stable-diffusion-xl-base-1.0"
+      ].filter((v, i, a) => v && a.indexOf(v) === i);
+
+      let hfRes = null;
+      for (const imgModel of modelsToTry) {
+        const hfUrl = `https://router.huggingface.co/hf-inference/models/${imgModel}`;
+        hfRes = await fetch(hfUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${HF_API_KEY}`,
+            Accept: "image/png"
+          },
+          body: JSON.stringify({
+            inputs: fullPrompt,
+            parameters: { width: dims.width, height: dims.height }
+          }),
+          signal: AbortSignal.timeout(45000)
+        });
+        if (hfRes.ok) break;
+        if (!(hfRes.status === 404 || hfRes.status === 400 || hfRes.status === 429 || hfRes.status >= 500)) break;
+      }
       if (!hfRes.ok) {
         const errText = await hfRes.text().catch(() => "");
         let msg = `Pencil 1 could not generate the image right now (${hfRes.status}).`;

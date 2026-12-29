@@ -183,6 +183,8 @@ const menuWritingBtn = document.getElementById('menuWritingBtn');
 const menuCodeBtn = document.getElementById('menuCodeBtn');
 const menuImagineBtn = document.getElementById('menuImagineBtn');
 const tryPencilBtn = document.getElementById('tryPencilBtn');
+const imagineInlineChip = document.getElementById('imagineInlineChip');
+const removeImagineChipBtn = document.getElementById('removeImagineChipBtn');
 const imagineModal = document.getElementById('imagineModal');
 const closeImagineBtn = document.getElementById('closeImagineBtn');
 const imaginePromptInput = document.getElementById('imaginePromptInput');
@@ -1880,6 +1882,15 @@ async function handleSend(event) {
   const images = [...pendingImages];
   if (!text && images.length === 0) return;
 
+  if (imagineModeActive && images.length === 0) {
+    const imgPrompt = text;
+    setImagineMode(false);
+    promptInput.value = '';
+    autoResizePrompt();
+    await generatePencilImage(imgPrompt);
+    return;
+  }
+
   if (/^\/imagine\s+/i.test(text) && images.length === 0) {
     const imgPrompt = text.replace(/^\/imagine\s+/i, '').trim();
     promptInput.value = '';
@@ -2541,19 +2552,25 @@ function closeWhatsNewPopup() {
   localStorage.setItem('anipathi_seen_popup_1_3_forge', '1');
 }
 
-// Pencil 1 Image Creation (Anipathi 2.0 Creation)
+// Pencil 1 Image Creation — Inline chip right inside the writing box (no modal popup!)
 let selectedImagineStyle = 'default';
-function openImagineModal() {
-  closeAllMenus();
-  if (!imagineModal) return;
-  if (imaginePromptInput && !imaginePromptInput.value.trim() && promptInput.value.trim()) {
-    imaginePromptInput.value = promptInput.value.trim();
-  }
-  imagineModal.showModal();
-  imaginePromptInput?.focus();
+let imagineModeActive = false;
+
+function setImagineMode(active) {
+  imagineModeActive = Boolean(active);
+  if (imagineInlineChip) imagineInlineChip.classList.toggle('is-hidden', !imagineModeActive);
+  promptInput.placeholder = imagineModeActive ? 'Describe the image to create...' : 'Ask Anipathi';
+  if (imagineModeActive) promptInput.focus();
 }
-if (menuImagineBtn) menuImagineBtn.addEventListener('click', openImagineModal);
-if (tryPencilBtn) tryPencilBtn.addEventListener('click', openImagineModal);
+
+function openImagineInline() {
+  closeAllMenus();
+  setImagineMode(true);
+}
+
+if (menuImagineBtn) menuImagineBtn.addEventListener('click', openImagineInline);
+if (tryPencilBtn) tryPencilBtn.addEventListener('click', openImagineInline);
+if (removeImagineChipBtn) removeImagineChipBtn.addEventListener('click', () => setImagineMode(false));
 if (closeImagineBtn && imagineModal) closeImagineBtn.addEventListener('click', () => imagineModal.close());
 if (imagineModal) {
   imagineModal.addEventListener('click', (e) => {
