@@ -1446,49 +1446,70 @@ async function handle(req, res) {
           : { width: 768, height: 768 };
 
     try {
-      const modelsToTry = [
-        HF_IMAGE_GEN_MODEL,
-        "stabilityai/stable-diffusion-xl-base-1.0"
-      ].filter((v, i, a) => v && a.indexOf(v) === i);
+      const modelsToTry = HF_API_KEY
+        ? [
+            HF_IMAGE_GEN_MODEL,
+            "black-forest-labs/FLUX.1-dev",
+            "stabilityai/stable-diffusion-3.5-large",
+            "Qwen/Qwen-Image-2.1"
+          ].filter((v, i, a) => v && a.indexOf(v) === i)
+        : [];
 
       let hfRes = null;
       for (const imgModel of modelsToTry) {
-        const hfUrl = `https://router.huggingface.co/hf-inference/models/${imgModel}`;
-        hfRes = await fetch(hfUrl, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${HF_API_KEY}`,
-            Accept: "image/png"
-          },
-          body: JSON.stringify({
-            inputs: fullPrompt,
-            parameters: { width: dims.width, height: dims.height }
-          }),
-          signal: AbortSignal.timeout(45000)
-        });
-        if (hfRes.ok) break;
-        if (!(hfRes.status === 404 || hfRes.status === 400 || hfRes.status === 429 || hfRes.status >= 500)) break;
-      }
-      if (!hfRes.ok) {
-        const errText = await hfRes.text().catch(() => "");
-        let msg = `Pencil 1 could not generate the image right now (${hfRes.status}).`;
-        if (hfRes.status === 429) msg = "Pencil 1 is busy right now — please try again in a few seconds.";
-        else if (hfRes.status === 402) msg = "Image generation credits are used up for this month.";
-        else if (errText) {
-          try {
-            const p = JSON.parse(errText);
-            if (p?.error) msg = String(p.error).slice(0, 220);
-          } catch {}
+        try {
+          const hfUrl = `https://router.huggingface.co/hf-inference/models/${imgModel}`;
+          hfRes = await fetch(hfUrl, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${HF_API_KEY}`,
+              Accept: "image/png"
+            },
+            body: JSON.stringify({
+              inputs: fullPrompt,
+              parameters: { width: dims.width, height: dims.height }
+            }),
+            signal: AbortSignal.timeout(25000)
+          });
+          if (hfRes.ok) break;
+        } catch {
+          hfRes = null;
         }
-        return send(res, hfRes.status, { error: msg });
       }
-      const contentType = hfRes.headers.get("content-type") || "image/png";
-      const arrayBuf = await hfRes.arrayBuffer();
-      const base64 = Buffer.from(arrayBuf).toString("base64");
-      return send(res, 200, {
-        image: `data:${contentType.split(";")[0]};base64,${base64}`,
-        prompt
+
+      if (hfRes && hfRes.ok) {
+        const contentType = hfRes.headers.get("content-type") || "image/png";
+        const arrayBuf = await hfRes.arrayBuffer();
+        const base64 = Buffer.from(arrayBuf).toString("base64");
+        return send(res, 200, {
+          image: `data:${contentType.split(";")[0]};base64,${base64}`,
+          prompt
+        });
+      }
+
+      // Automatic free backup: Pollinations.ai (no deprecation, works even without HF credits)
+      const pollUrl =
+        `https://image.pollinations.ai/prompt/${encodeURIComponent(fullPrompt)}` +
+        `?width=${dims.width}&height=${dims.height}&nologo=true&seed=${Math.floor(Math.random() * 999999)}`;
+      const pollRes = await fetch(pollUrl, {
+        headers: { "User-Agent": "Anipathi/2.0" },
+        signal: AbortSignal.timeout(35000)
+      });
+      if (pollRes.ok) {
+        const contentType = pollRes.headers.get("content-type") || "image/jpeg";
+        if (contentType.startsWith("image/")) {
+          const arrayBuf = await pollRes.arrayBuffer();
+          const base64 = Buffer.from(arrayBuf).toString("base64");
+          return send(res, 200, {
+            image: `data:${contentType.split(";")[0]};base64,${base64}`,
+            prompt
+          });
+        }
+      }
+
+      return send(res, 502, {
+        error: "Pencil 1 could not generate the image right now. Please try again in a few seconds."
       });
     } catch {
       return send(res, 502, {
