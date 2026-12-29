@@ -4,13 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="google-site-verification" content="NIKaoVetZ84GnliNjBx5DDTYNU2qRVftp76Z1d7I55I" />
-  <title>Anipathi / AI by Atech Racers</title>
-  <meta name="description" content="Anipathi / AI by Atech Racers — Intelligence for a better tomorrow. Chat, analyze images, search the live web, write better, and build code with live preview." />
+  <title>Anipathi | AI by Atech Racers</title>
+  <meta name="description" content="Anipathi | AI by Atech Racers — Intelligence for a better tomorrow. Chat, analyze images, search the live web, create images, write better, and build code." />
   <meta name="theme-color" content="#F7F5F1" />
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="Anipathi / AI by Atech Racers" />
-  <meta property="og:title" content="Anipathi / AI by Atech Racers" />
-  <meta property="og:description" content="Intelligence for a better tomorrow. Chat, analyze images, search the live web, write, and code in one unified AI." />
+  <meta property="og:site_name" content="Anipathi | AI by Atech Racers" />
+  <meta property="og:title" content="Anipathi | AI by Atech Racers" />
+  <meta property="og:description" content="Intelligence for a better tomorrow. Chat, analyze images, search the live web, create images, write, and code in one unified AI." />
   <meta property="og:url" content="https://anipathi.web.app/" />
   <meta property="og:image" content="https://anipathi.web.app/anipathi-favicon.png" />
   <link rel="icon" type="image/png" sizes="256x256" href="./anipathi-favicon.png?v=1" />
@@ -19,12 +19,12 @@
   {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    "name": "Anipathi / AI by Atech Racers",
+    "name": "Anipathi | AI by Atech Racers",
     "alternateName": "Anipathi AI",
     "url": "https://anipathi.web.app/"
   }
   </script>
-  <link rel="stylesheet" href="./style.css?v=26" />
+  <link rel="stylesheet" href="./style.css?v=27" />
 </head>
 <body>
   <!-- Smooth Startup Splash Screen -->
@@ -415,6 +415,10 @@
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
           <span>Safety &amp; wellbeing</span>
         </button>
+        <button type="button" class="settings-nav-item" data-settings-tab="usage">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+          <span>Usage</span>
+        </button>
 
         <div class="settings-nav-group-label">App</div>
         <button type="button" class="settings-nav-item" data-settings-tab="general">
@@ -765,6 +769,86 @@
         </div>
       </div>
 
+      <!-- Usage & Analytics Panel -->
+      <div class="settings-panel is-hidden" data-panel="usage">
+        <h2 class="settings-page-title">Usage</h2>
+        <p class="settings-page-subtitle">Track your usage and check your limits</p>
+
+        <div class="usage-tabs" role="tablist" aria-label="Usage views">
+          <button id="usageTabOverview" type="button" class="usage-tab-btn is-active" data-usage-tab="overview">Overview</button>
+          <button id="usageTabAnalytics" type="button" class="usage-tab-btn" data-usage-tab="analytics">Analytics</button>
+        </div>
+
+        <div id="usageOverviewView" class="usage-view">
+          <div class="usage-card">
+            <div class="usage-card-top">
+              <strong>Daily message limit</strong>
+              <span id="dailyUsagePct" class="usage-pct">100% remaining</span>
+            </div>
+            <div class="usage-card-sub">
+              <span id="dailyUsageText">0 / 100 messages used today</span>
+              <span>Resets daily</span>
+            </div>
+            <div class="usage-bar-track"><div id="dailyUsageBar" class="usage-bar-fill" style="width:0%"></div></div>
+          </div>
+
+          <div class="usage-card">
+            <div class="usage-card-top">
+              <strong>Weekly message limit</strong>
+              <span id="weeklyUsagePct" class="usage-pct">100% remaining</span>
+            </div>
+            <div class="usage-card-sub">
+              <span id="weeklyUsageText">0 / 700 messages used in past 7 days</span>
+              <span>Resets weekly</span>
+            </div>
+            <div class="usage-bar-track"><div id="weeklyUsageBar" class="usage-bar-fill" style="width:0%"></div></div>
+          </div>
+
+          <div class="usage-card">
+            <div class="usage-card-top">
+              <strong>Pencil 1 images</strong>
+              <span id="imageUsagePct" class="usage-pct">100% remaining</span>
+            </div>
+            <div class="usage-card-sub">
+              <span id="imageUsageText">0 / 5 images created today</span>
+              <span>Resets daily</span>
+            </div>
+            <div class="usage-bar-track"><div id="imageUsageBar" class="usage-bar-fill usage-bar-fill--copper" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <div id="usageAnalyticsView" class="usage-view is-hidden">
+          <div class="analytics-range-row" role="group" aria-label="Chart range">
+            <button type="button" class="analytics-range-btn is-active" data-chart-range="daily">Daily</button>
+            <button type="button" class="analytics-range-btn" data-chart-range="weekly">Weekly</button>
+            <button type="button" class="analytics-range-btn" data-chart-range="monthly">Monthly</button>
+          </div>
+
+          <div class="usage-stats-row">
+            <div class="usage-stat-pill">
+              <span>Messages</span>
+              <strong id="statTotalMsgs">0</strong>
+            </div>
+            <div class="usage-stat-pill">
+              <span>Pencil 1 Images</span>
+              <strong id="statTotalImgs">0</strong>
+            </div>
+            <div class="usage-stat-pill">
+              <span>Peak</span>
+              <strong id="statPeakLabel">—</strong>
+            </div>
+          </div>
+
+          <div class="usage-chart-card">
+            <div id="usageBarChart" class="usage-bar-chart" aria-label="Usage graph"></div>
+            <div class="usage-chart-legend">
+              <span><i class="leg-dot leg-dot--msg"></i> Messages</span>
+              <span><i class="leg-dot leg-dot--img"></i> Images</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- About & Update Logs Panel -->
       <div class="settings-panel is-hidden" data-panel="about">
         <h2 class="settings-page-title">About</h2>
@@ -1083,6 +1167,6 @@
     </div>
   </dialog>
 
-  <script src="./app.js?v=26"></script>
+  <script src="./app.js?v=28"></script>
 </body>
 </html>

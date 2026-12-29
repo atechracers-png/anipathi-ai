@@ -3127,6 +3127,221 @@ body.font-large .composer-input { font-size: 1.06rem; }
   96%, 100% { transform: scale(1.04); }
 }
 
+/* ---------- Settings -> Usage & Analytics Graph ---------- */
+.usage-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(37, 37, 37, 0.06);
+  margin: 4px 0 18px;
+}
+
+.usage-tab-btn {
+  border: none;
+  background: transparent;
+  color: var(--muted, #6B655D);
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 7px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.usage-tab-btn.is-active {
+  background: var(--surface, #fff);
+  color: var(--charcoal, #252525);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+
+.usage-view {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.usage-card {
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--border, rgba(37, 37, 37, 0.1));
+}
+
+.usage-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.92rem;
+  margin-bottom: 4px;
+}
+
+.usage-pct {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted, #6B655D);
+}
+
+.usage-card-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--muted, #6B655D);
+  margin-bottom: 10px;
+}
+
+.usage-bar-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(37, 37, 37, 0.1);
+  overflow: hidden;
+}
+
+.usage-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--charcoal, #252525);
+  transition: width 0.35s ease;
+}
+
+.usage-bar-fill--copper {
+  background: var(--copper, #B8734F);
+}
+
+.analytics-range-row {
+  display: inline-flex;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.analytics-range-btn {
+  border: 1px solid var(--border, rgba(37, 37, 37, 0.14));
+  background: var(--surface, #fff);
+  color: var(--charcoal, #252525);
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.analytics-range-btn.is-active {
+  background: var(--copper, #B8734F);
+  border-color: var(--copper, #B8734F);
+  color: #fff;
+}
+
+.usage-stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.usage-stat-pill {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--border, rgba(37, 37, 37, 0.1));
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.usage-stat-pill span {
+  font-size: 0.72rem;
+  color: var(--muted, #6B655D);
+}
+
+.usage-stat-pill strong {
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.usage-chart-card {
+  padding: 18px 16px 14px;
+  border-radius: 16px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--border, rgba(37, 37, 37, 0.1));
+}
+
+.usage-bar-chart {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  height: 170px;
+  padding: 18px 4px 0;
+  border-bottom: 1px solid var(--border, rgba(37, 37, 37, 0.12));
+}
+
+.uc-col {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+.uc-val {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--muted, #6B655D);
+}
+
+.uc-bars {
+  width: 100%;
+  max-width: 34px;
+  height: 126px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+}
+
+.uc-bar {
+  flex: 1;
+  min-height: 3px;
+  border-radius: 5px 5px 0 0;
+  transition: height 0.35s ease;
+}
+
+.uc-bar--msg { background: var(--charcoal, #252525); }
+.uc-bar--img { background: var(--copper, #B8734F); }
+
+.uc-lbl {
+  font-size: 0.68rem;
+  color: var(--muted, #6B655D);
+  white-space: nowrap;
+  padding-top: 6px;
+}
+
+.usage-chart-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 12px;
+  font-size: 0.76rem;
+  color: var(--muted, #6B655D);
+}
+
+.leg-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+.leg-dot--msg { background: var(--charcoal, #252525); }
+.leg-dot--img { background: var(--copper, #B8734F); }
+
 /* ---------- Settings -> About & Update Logs ---------- */
 .about-brand-card {
   display: flex;

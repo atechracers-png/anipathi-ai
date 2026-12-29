@@ -721,6 +721,7 @@ function openSettingsPage(tab = 'account') {
   closeAllMenus();
   updateAccountChrome();
   syncSettingsControls();
+  if (typeof renderUsagePanel === 'function') renderUsagePanel();
   workspaceView.classList.add('is-hidden');
   settingsView.classList.remove('is-hidden');
   switchSettingsTab(tab);
@@ -1676,14 +1677,15 @@ async function generateAssistantReply(chat, { useSearch, searchText, hasImages }
       throw new Error(errData.error || `Request failed (${response.status})`);
     }
 
-    // Show clean percentage reminder after 100 messages used today
+    // Show clean percentage reminder after 50% (50/100) messages used today
     const qLimit = Number(response.headers.get('X-RateLimit-Limit') || 0);
     const qUsed = Number(response.headers.get('X-RateLimit-Used') || 0);
     const qRem = Number(response.headers.get('X-RateLimit-Remaining') || 0);
-    if (qLimit > 0 && qUsed >= 100) {
+    if (qLimit > 0 && qUsed >= Math.ceil(qLimit * 0.5)) {
       const pctLeft = Math.max(0, Math.round((qRem / qLimit) * 100));
       showToast(`${pctLeft}% of today's limit left (${qRem}/${qLimit} messages)`);
     }
+    recordUsageEvent('msg');
 
     const contentType = response.headers.get('content-type') || '';
     if (contentType.includes('text/event-stream') && response.body) {
@@ -1807,11 +1809,24 @@ async function generatePencilImage(promptText, style = 'default', aspect = 'squa
   messagesList.scrollTop = messagesList.scrollHeight;
 
   try {
-    const res = await fetch(apiUrl('/api/imagine'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt: cleanPrompt, style, aspect })
-    });
+    const reqBody = JSON.stringify({ prompt: cleanPrompt, style, aspect });
+    let res;
+    try {
+      res = await fetch(apiUrl('/api/imagine'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: reqBody
+      });
+    } catch {
+      // Render free tier may be waking up — ping health and retry automatically
+      await fetch(apiUrl('/api/health')).catch(() => {});
+      await new Promise((r) => setTimeout(r, 2500));
+      res = await fetch(apiUrl('/api/imagine'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: reqBody
+      });
+    }
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.image) {
       throw new Error(data.error || 'Could not create the image right now.');
@@ -1843,8 +1858,13 @@ async function generatePencilImage(promptText, style = 'default', aspect = 'squa
 
     chat.messages.push({ role: 'assistant', content: `Created image with Pencil 1: ${cleanPrompt}`, images: [data.image] });
     saveJSON(STORAGE_KEYS.chats, chats);
+    recordUsageEvent('img');
   } catch (err) {
-    bubble.textContent = `Error: ${err.message}`;
+    if (/failed to fetch|networkerror|load failed/i.test(String(err.message || ''))) {
+      bubble.textContent = 'Pencil 1 is waking up — please wait a few seconds and try again.';
+    } else {
+      bubble.textContent = `Error: ${err.message}`;
+    }
   } finally {
     setGeneratingState(false);
     messagesList.scrollTop = messagesList.scrollHeight;
@@ -2560,6 +2580,149 @@ if (applyImagineBtn && imagineModal) {
     await generatePencilImage(p, selectedImagineStyle, aspect);
   });
 }
+
+// ---------- Usage Tracking & Analytics Graph (100 msgs/day, 700/week, 5 images/day) ----------
+const USAGE_KEY = 'anipathi_usage_log_v1';
+const DAILY_MSG_CAP = 100;
+const WEEKLY_MSG_CAP = 700;
+const DAILY_IMG_CAP = 5;
+let currentUsageRange = 'daily';
+
+function getTodayKey(offsetDays = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() - offsetDays);
+  return d.toISOString().slice(0, 10);
+}
+
+function loadUsageLog() {
+  const raw = loadJSON(USAGE_KEY, {});
+  return raw && typeof raw === 'object' ? raw : {};
+}
+
+function recordUsageEvent(kind) {
+  const log = loadUsageLog();
+  const key = getTodayKey(0);
+  if (!log[key]) log[key] = { msgs: 0, imgs: 0 };
+  if (kind === 'img') log[key].imgs = (log[key].imgs || 0) + 1;
+  else log[key].msgs = (log[key].msgs || 0) + 1;
+  // Keep last 120 days
+  const keys = Object.keys(log).sort();
+  if (keys.length > 120) keys.slice(0, keys.length - 120).forEach((k) => delete log[k]);
+  saveJSON(USAGE_KEY, log);
+  if (kind === 'img' && log[key].imgs >= 3) {
+    const rem = Math.max(0, DAILY_IMG_CAP - log[key].imgs);
+    showToast(`Pencil 1: ${rem}/${DAILY_IMG_CAP} images left today`);
+  }
+}
+
+function renderUsagePanel() {
+  const log = loadUsageLog();
+  const today = log[getTodayKey(0)] || { msgs: 0, imgs: 0 };
+  let weekMsgs = 0;
+  for (let i = 0; i < 7; i++) weekMsgs += log[getTodayKey(i)]?.msgs || 0;
+
+  const setMeter = (pctId, textId, barId, used, cap, unit) => {
+    const pctLeft = Math.max(0, Math.round(((cap - used) / cap) * 100));
+    const pctUsed = Math.min(100, Math.round((used / cap) * 100));
+    const pEl = document.getElementById(pctId);
+    const tEl = document.getElementById(textId);
+    const bEl = document.getElementById(barId);
+    if (pEl) pEl.textContent = `${pctLeft}% remaining`;
+    if (tEl) tEl.textContent = `${used} / ${cap} ${unit}`;
+    if (bEl) bEl.style.width = `${pctUsed}%`;
+  };
+
+  setMeter('dailyUsagePct', 'dailyUsageText', 'dailyUsageBar', today.msgs, DAILY_MSG_CAP, 'messages used today');
+  setMeter('weeklyUsagePct', 'weeklyUsageText', 'weeklyUsageBar', weekMsgs, WEEKLY_MSG_CAP, 'messages used in past 7 days');
+  setMeter('imageUsagePct', 'imageUsageText', 'imageUsageBar', today.imgs, DAILY_IMG_CAP, 'images created today');
+  renderUsageChart(currentUsageRange);
+}
+
+function renderUsageChart(range) {
+  const chart = document.getElementById('usageBarChart');
+  if (!chart) return;
+  const log = loadUsageLog();
+  let buckets = [];
+
+  if (range === 'daily') {
+    for (let i = 6; i >= 0; i--) {
+      const key = getTodayKey(i);
+      const d = new Date(key + 'T00:00:00');
+      const lbl = i === 0 ? 'Today' : d.toLocaleDateString('en-US', { weekday: 'short' });
+      buckets.push({ label: lbl, msgs: log[key]?.msgs || 0, imgs: log[key]?.imgs || 0 });
+    }
+  } else if (range === 'weekly') {
+    for (let w = 3; w >= 0; w--) {
+      let msgs = 0; let imgs = 0;
+      for (let d = 0; d < 7; d++) {
+        const entry = log[getTodayKey(w * 7 + d)];
+        if (entry) { msgs += entry.msgs || 0; imgs += entry.imgs || 0; }
+      }
+      buckets.push({ label: w === 0 ? 'This wk' : `${w}w ago`, msgs, imgs });
+    }
+  } else {
+    const now = new Date();
+    for (let m = 5; m >= 0; m--) {
+      const dt = new Date(now.getFullYear(), now.getMonth() - m, 1);
+      const prefix = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+      let msgs = 0; let imgs = 0;
+      for (const [k, v] of Object.entries(log)) {
+        if (k.startsWith(prefix)) { msgs += v?.msgs || 0; imgs += v?.imgs || 0; }
+      }
+      buckets.push({ label: dt.toLocaleDateString('en-US', { month: 'short' }), msgs, imgs });
+    }
+  }
+
+  let totalMsgs = 0; let totalImgs = 0; let maxVal = 1; let peakLbl = '—'; let peakTotal = 0;
+  buckets.forEach((b) => {
+    totalMsgs += b.msgs;
+    totalImgs += b.imgs;
+    const t = b.msgs + b.imgs;
+    if (t > peakTotal) { peakTotal = t; peakLbl = b.label; }
+    maxVal = Math.max(maxVal, b.msgs, b.imgs);
+  });
+
+  const sM = document.getElementById('statTotalMsgs');
+  const sI = document.getElementById('statTotalImgs');
+  const sP = document.getElementById('statPeakLabel');
+  if (sM) sM.textContent = String(totalMsgs);
+  if (sI) sI.textContent = String(totalImgs);
+  if (sP) sP.textContent = peakLbl;
+
+  chart.innerHTML = '';
+  buckets.forEach((b) => {
+    const col = document.createElement('div');
+    col.className = 'uc-col';
+    const msgH = b.msgs > 0 ? Math.max(6, Math.round((b.msgs / maxVal) * 100)) : 2;
+    const imgH = b.imgs > 0 ? Math.max(6, Math.round((b.imgs / maxVal) * 100)) : 2;
+    col.innerHTML =
+      `<div class="uc-val">${b.msgs + b.imgs || ''}</div>` +
+      `<div class="uc-bars">` +
+        `<div class="uc-bar uc-bar--msg" style="height:${msgH}%" title="${b.msgs} messages"></div>` +
+        `<div class="uc-bar uc-bar--img" style="height:${imgH}%" title="${b.imgs} images"></div>` +
+      `</div>` +
+      `<div class="uc-lbl">${escapeHtml(b.label)}</div>`;
+    chart.appendChild(col);
+  });
+}
+
+document.querySelectorAll('.usage-tab-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const tab = btn.getAttribute('data-usage-tab');
+    document.querySelectorAll('.usage-tab-btn').forEach((b) => b.classList.toggle('is-active', b === btn));
+    document.getElementById('usageOverviewView')?.classList.toggle('is-hidden', tab !== 'overview');
+    document.getElementById('usageAnalyticsView')?.classList.toggle('is-hidden', tab !== 'analytics');
+    if (tab === 'analytics') renderUsageChart(currentUsageRange);
+  });
+});
+
+document.querySelectorAll('.analytics-range-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    currentUsageRange = btn.getAttribute('data-chart-range') || 'daily';
+    document.querySelectorAll('.analytics-range-btn').forEach((b) => b.classList.toggle('is-active', b === btn));
+    renderUsageChart(currentUsageRange);
+  });
+});
 
 // Keep the 2.0 Creation intro visible for at least 1 full week unless manually dismissed
 const DEMO_FIRST_SEEN_KEY = 'anipathi_demo_2_0_start';

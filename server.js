@@ -36,32 +36,37 @@ const HF_IMAGE_GEN_MODEL = String(
 ).trim();
 const TAVILY_API_KEY = String(process.env.TAVILY_API_KEY || "").trim();
 const SERPER_API_KEY = String(process.env.SERPER_API_KEY || "").trim();
-const DAILY_MESSAGE_LIMIT = Math.max(1, Number(process.env.DAILY_MESSAGE_LIMIT || 300));
+const DAILY_MESSAGE_LIMIT = Math.max(1, Number(process.env.DAILY_MESSAGE_LIMIT || 100));
+const DAILY_IMAGE_LIMIT = Math.max(1, Number(process.env.DAILY_IMAGE_LIMIT || 5));
 const dailyUsageMap = new Map();
+const dailyImageUsageMap = new Map();
 
-function checkDailyLimit(req) {
+function checkMapDailyLimit(req, map, limit) {
   const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "anon")
     .split(",")[0]
     .trim();
   const today = new Date().toISOString().slice(0, 10);
   const key = `${today}|${ip}`;
-  const count = dailyUsageMap.get(key) || 0;
-  if (count >= DAILY_MESSAGE_LIMIT) {
-    return { allowed: false, used: count, limit: DAILY_MESSAGE_LIMIT, remaining: 0 };
+  const count = map.get(key) || 0;
+  if (count >= limit) {
+    return { allowed: false, used: count, limit, remaining: 0 };
   }
   const used = count + 1;
-  dailyUsageMap.set(key, used);
-  if (dailyUsageMap.size > 5000) {
-    for (const k of dailyUsageMap.keys()) {
-      if (!k.startsWith(today)) dailyUsageMap.delete(k);
+  map.set(key, used);
+  if (map.size > 5000) {
+    for (const k of map.keys()) {
+      if (!k.startsWith(today)) map.delete(k);
     }
   }
-  return {
-    allowed: true,
-    used,
-    limit: DAILY_MESSAGE_LIMIT,
-    remaining: Math.max(0, DAILY_MESSAGE_LIMIT - used)
-  };
+  return { allowed: true, used, limit, remaining: Math.max(0, limit - used) };
+}
+
+function checkDailyLimit(req) {
+  return checkMapDailyLimit(req, dailyUsageMap, DAILY_MESSAGE_LIMIT);
+}
+
+function checkDailyImageLimit(req) {
+  return checkMapDailyLimit(req, dailyImageUsageMap, DAILY_IMAGE_LIMIT);
 }
 const ALLOWED_ORIGINS = new Set(
   String(
@@ -1410,13 +1415,13 @@ async function handle(req, res) {
     return send(res, 200, { query, results });
   }
 
-  // Anipathi 2.0 Creation — Pencil 1 Image Generation
+  // Anipathi 2.0 Creation — Pencil 1 Image Generation (5 images/day per person)
   if (req.method === "POST" && pathname === "/api/imagine") {
     if (CLOUD_AI_ENDPOINT) {
-      const quota = checkDailyLimit(req);
-      if (!quota.allowed) {
+      const imgQuota = checkDailyImageLimit(req);
+      if (!imgQuota.allowed) {
         return send(res, 429, {
-          error: `You've reached today's ${DAILY_MESSAGE_LIMIT}-message fair-use limit. Please come back tomorrow!`
+          error: `You've reached today's ${DAILY_IMAGE_LIMIT}-image limit for Pencil 1. Please come back tomorrow!`
         });
       }
     }
