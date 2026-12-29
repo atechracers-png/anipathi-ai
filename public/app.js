@@ -1830,16 +1830,30 @@ async function generatePencilImage(promptText, style = 'default', aspect = 'squa
       });
     }
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.image) {
-      throw new Error(data.error || 'Could not create the image right now.');
+    let finalImageSrc = data?.image || '';
+    if (!res.ok || !finalImageSrc) {
+      // Direct browser fallback bypasses cloud server IP limits
+      finalImageSrc =
+        `https://image.pollinations.ai/prompt/${encodeURIComponent(cleanPrompt)}` +
+        `?width=768&height=768&nologo=true&seed=${Math.floor(Math.random() * 999999)}`;
     }
+
+    // Preload while keeping the Pencil 1 scribble animation visible until the real image arrives
+    await new Promise((resolve, reject) => {
+      const pre = new Image();
+      const timer = setTimeout(() => reject(new Error('Image generation timed out. Please try again.')), 45000);
+      pre.onload = () => { clearTimeout(timer); resolve(); };
+      pre.onerror = () => { clearTimeout(timer); reject(new Error('Could not load generated image. Please try again.')); };
+      pre.src = finalImageSrc;
+    });
+
     const card = document.createElement('div');
     card.className = 'generated-image-card';
     const img = document.createElement('img');
-    img.src = data.image;
+    img.src = finalImageSrc;
     img.alt = cleanPrompt;
     img.className = 'generated-image-img';
-    img.addEventListener('click', () => openLightbox(data.image));
+    img.addEventListener('click', () => openLightbox(finalImageSrc));
     const actRow = document.createElement('div');
     actRow.className = 'generated-image-actions';
     const dlBtn = document.createElement('button');
@@ -1848,7 +1862,8 @@ async function generatePencilImage(promptText, style = 'default', aspect = 'squa
     dlBtn.textContent = 'Download';
     dlBtn.addEventListener('click', () => {
       const a = document.createElement('a');
-      a.href = data.image;
+      a.href = finalImageSrc;
+      a.target = '_blank';
       a.download = 'anipathi-pencil1.png';
       a.click();
     });
@@ -1858,7 +1873,7 @@ async function generatePencilImage(promptText, style = 'default', aspect = 'squa
     bubble.innerHTML = '';
     bubble.appendChild(card);
 
-    chat.messages.push({ role: 'assistant', content: `Created image with Pencil 1: ${cleanPrompt}`, images: [data.image] });
+    chat.messages.push({ role: 'assistant', content: `Created image with Pencil 1: ${cleanPrompt}`, images: [finalImageSrc] });
     saveJSON(STORAGE_KEYS.chats, chats);
     recordUsageEvent('img');
   } catch (err) {

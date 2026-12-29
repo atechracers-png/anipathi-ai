@@ -1455,6 +1455,7 @@ async function handle(req, res) {
           ].filter((v, i, a) => v && a.indexOf(v) === i)
         : [];
 
+      const attempts = [];
       let hfRes = null;
       for (const imgModel of modelsToTry) {
         try {
@@ -1470,10 +1471,12 @@ async function handle(req, res) {
               inputs: fullPrompt,
               parameters: { width: dims.width, height: dims.height }
             }),
-            signal: AbortSignal.timeout(25000)
+            signal: AbortSignal.timeout(20000)
           });
           if (hfRes.ok) break;
-        } catch {
+          attempts.push(`${imgModel}:${hfRes.status}`);
+        } catch (e) {
+          attempts.push(`${imgModel}:err`);
           hfRes = null;
         }
       }
@@ -1488,28 +1491,38 @@ async function handle(req, res) {
         });
       }
 
-      // Automatic free backup: Pollinations.ai (no deprecation, works even without HF credits)
+      // Automatic free backup: Pollinations.ai (server-side attempt)
+      const seed = Math.floor(Math.random() * 999999);
       const pollUrl =
         `https://image.pollinations.ai/prompt/${encodeURIComponent(fullPrompt)}` +
-        `?width=${dims.width}&height=${dims.height}&nologo=true&seed=${Math.floor(Math.random() * 999999)}`;
-      const pollRes = await fetch(pollUrl, {
-        headers: { "User-Agent": "Anipathi/2.0" },
-        signal: AbortSignal.timeout(35000)
-      });
-      if (pollRes.ok) {
-        const contentType = pollRes.headers.get("content-type") || "image/jpeg";
-        if (contentType.startsWith("image/")) {
-          const arrayBuf = await pollRes.arrayBuffer();
-          const base64 = Buffer.from(arrayBuf).toString("base64");
-          return send(res, 200, {
-            image: `data:${contentType.split(";")[0]};base64,${base64}`,
-            prompt
-          });
+        `?width=${dims.width}&height=${dims.height}&nologo=true&seed=${seed}`;
+      try {
+        const pollRes = await fetch(pollUrl, {
+          headers: { "User-Agent": "Anipathi/2.0" },
+          signal: AbortSignal.timeout(25000)
+        });
+        if (pollRes.ok) {
+          const contentType = pollRes.headers.get("content-type") || "image/jpeg";
+          if (contentType.startsWith("image/")) {
+            const arrayBuf = await pollRes.arrayBuffer();
+            const base64 = Buffer.from(arrayBuf).toString("base64");
+            return send(res, 200, {
+              image: `data:${contentType.split(";")[0]};base64,${base64}`,
+              prompt
+            });
+          }
         }
+        attempts.push(`pollinations:${pollRes.status}`);
+      } catch {
+        attempts.push("pollinations:err");
       }
 
-      return send(res, 502, {
-        error: "Pencil 1 could not generate the image right now. Please try again in a few seconds."
+      // Return direct browser-loadable URL fallback (bypasses Render datacenter IP rate limits!)
+      return send(res, 200, {
+        image: pollUrl,
+        direct: true,
+        prompt,
+        attempts
       });
     } catch {
       return send(res, 502, {
