@@ -2562,6 +2562,224 @@ body.font-large .composer-input { font-size: 1.06rem; }
   margin-left: 0;
 }
 
+/* ---------- Anipathi 2.0 Creation: 3 Floating Image Boxes + Introducing Pencil 1 + Try ---------- */
+.pencil-intro {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: -14px auto 22px;
+  padding: 6px 12px 4px;
+}
+
+.pencil-intro-dismiss {
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  z-index: 6;
+}
+
+.pencil-float-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 10px 6px 6px;
+}
+
+.pencil-float-card {
+  width: 96px;
+  height: 96px;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 2.5px solid #fff;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14);
+  background: #fff;
+  flex-shrink: 0;
+}
+
+.pencil-float-card--1 {
+  transform: rotate(-9deg) translateY(8px);
+  margin-right: -18px;
+  z-index: 1;
+  animation: p-float-1 4.2s ease-in-out infinite;
+}
+
+.pencil-float-card--2 {
+  width: 112px;
+  height: 112px;
+  transform: translateY(-6px);
+  z-index: 3;
+  animation: p-float-2 3.8s ease-in-out infinite;
+}
+
+.pencil-float-card--3 {
+  transform: rotate(9deg) translateY(8px);
+  margin-left: -18px;
+  z-index: 2;
+  animation: p-float-3 4.6s ease-in-out infinite;
+}
+
+@keyframes p-float-1 {
+  0%, 100% { transform: rotate(-9deg) translateY(8px); }
+  50% { transform: rotate(-7deg) translateY(-2px); }
+}
+
+@keyframes p-float-2 {
+  0%, 100% { transform: translateY(-6px); }
+  50% { transform: translateY(-16px); }
+}
+
+@keyframes p-float-3 {
+  0%, 100% { transform: rotate(9deg) translateY(8px); }
+  50% { transform: rotate(7deg) translateY(-2px); }
+}
+
+.pencil-intro-title {
+  font-size: 1.02rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--charcoal, #252525);
+}
+
+.pencil-intro-title strong {
+  font-weight: 800;
+}
+
+.pencil-try-btn {
+  border: 1px solid rgba(37, 37, 37, 0.16);
+  background: var(--charcoal, #252525);
+  color: #fff;
+  font-size: 0.84rem;
+  font-weight: 700;
+  padding: 7px 22px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.pencil-try-btn:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+
+/* ---------- Signature Pencil 1 "Creating image..." Scribble Box Animation ---------- */
+.pencil-canvas-loader {
+  position: relative;
+  width: min(320px, 82vw);
+  height: 220px;
+  border-radius: 18px;
+  background: var(--surface, #FFFFFF);
+  border: 1.5px solid var(--border, rgba(37, 37, 37, 0.16));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 16px;
+}
+
+.pencil-canvas-label {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--charcoal, #252525);
+  letter-spacing: -0.01em;
+  z-index: 2;
+}
+
+.pencil-canvas-dots::after {
+  content: "";
+  display: inline-block;
+  width: 18px;
+  text-align: left;
+  animation: p-dots 1.2s steps(4, end) infinite;
+}
+
+@keyframes p-dots {
+  0% { content: ""; }
+  25% { content: "."; }
+  50% { content: ".."; }
+  75% { content: "..."; }
+}
+
+.pencil-sketch-stage {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.pencil-scribble-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.pencil-scribble-path {
+  fill: none;
+  stroke: rgba(37, 37, 37, 0.24);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 640;
+  stroke-dashoffset: 640;
+  animation: p-scribble-draw 3.2s linear infinite;
+}
+
+@keyframes p-scribble-draw {
+  0% { stroke-dashoffset: 640; opacity: 1; }
+  84% { stroke-dashoffset: 0; opacity: 1; }
+  94%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+.pencil-icon-mover {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 30px;
+  height: 30px;
+  margin-left: -15px;
+  color: #111111;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.14));
+  animation: p-pencil-zig 3.2s linear infinite;
+}
+
+@keyframes p-pencil-zig {
+  0%   { transform: translate(0px, 6px) rotate(-14deg); opacity: 1; }
+  12%  { transform: translate(-48px, 24px) rotate(-22deg); }
+  26%  { transform: translate(52px, 44px) rotate(-6deg); }
+  40%  { transform: translate(-54px, 68px) rotate(-20deg); }
+  54%  { transform: translate(56px, 92px) rotate(-6deg); }
+  68%  { transform: translate(-48px, 114px) rotate(-18deg); }
+  82%  { transform: translate(42px, 134px) rotate(-8deg); opacity: 1; }
+  92%  { transform: translate(0px, 134px) rotate(-12deg); opacity: 0; }
+  100% { transform: translate(0px, 6px) rotate(-14deg); opacity: 0; }
+}
+
+/* Generated image card inside chat */
+.generated-image-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(380px, 86vw);
+}
+
+.generated-image-img {
+  width: 100%;
+  border-radius: 16px;
+  border: 1px solid var(--border, rgba(37, 37, 37, 0.12));
+  cursor: zoom-in;
+  display: block;
+}
+
+.generated-image-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 /* ---------- Smooth Real-UI Demo Showcase (White border, bigger, shifted up, NO hover lift) ---------- */
 .demo-showcase {
   position: relative;

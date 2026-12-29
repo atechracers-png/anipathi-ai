@@ -181,6 +181,13 @@ const menuLibraryBtn = document.getElementById('menuLibraryBtn');
 const menuSearchToggleBtn = document.getElementById('menuSearchToggleBtn');
 const menuWritingBtn = document.getElementById('menuWritingBtn');
 const menuCodeBtn = document.getElementById('menuCodeBtn');
+const menuImagineBtn = document.getElementById('menuImagineBtn');
+const tryPencilBtn = document.getElementById('tryPencilBtn');
+const imagineModal = document.getElementById('imagineModal');
+const closeImagineBtn = document.getElementById('closeImagineBtn');
+const imaginePromptInput = document.getElementById('imaginePromptInput');
+const imagineAspectSelect = document.getElementById('imagineAspectSelect');
+const applyImagineBtn = document.getElementById('applyImagineBtn');
 const codeModal = document.getElementById('codeModal');
 const closeCodeBtn = document.getElementById('closeCodeBtn');
 const codePromptInput = document.getElementById('codePromptInput');
@@ -1380,6 +1387,32 @@ function appendMessageRow(role, content, options = {}) {
   bubble.className = 'message-bubble';
   if (role === 'user') {
     bubble.textContent = content;
+  } else if (Array.isArray(options.images) && options.images.length > 0) {
+    options.images.forEach((src) => {
+      const card = document.createElement('div');
+      card.className = 'generated-image-card';
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = content || 'Created with Pencil 1';
+      img.className = 'generated-image-img';
+      img.addEventListener('click', () => openLightbox(src));
+      const actRow = document.createElement('div');
+      actRow.className = 'generated-image-actions';
+      const dlBtn = document.createElement('button');
+      dlBtn.type = 'button';
+      dlBtn.className = 'mini-ghost-btn';
+      dlBtn.textContent = 'Download';
+      dlBtn.addEventListener('click', () => {
+        const a = document.createElement('a');
+        a.href = src;
+        a.download = 'anipathi-pencil1.png';
+        a.click();
+      });
+      actRow.appendChild(dlBtn);
+      card.appendChild(img);
+      card.appendChild(actRow);
+      bubble.appendChild(card);
+    });
   } else {
     appendThoughtPanel(bubble, options.thought);
     const answerEl = document.createElement('div');
@@ -1732,6 +1765,92 @@ async function generateAssistantReply(chat, { useSearch, searchText, hasImages }
   }
 }
 
+function createPencilLoader() {
+  const box = document.createElement('div');
+  box.className = 'pencil-canvas-loader';
+  box.setAttribute('role', 'status');
+  box.innerHTML =
+    '<div class="pencil-canvas-label">Creating image<span class="pencil-canvas-dots"></span></div>' +
+    '<div class="pencil-sketch-stage">' +
+      '<svg class="pencil-scribble-svg" viewBox="0 0 260 160" preserveAspectRatio="none">' +
+        '<path class="pencil-scribble-path" d="M130 14 C 95 22, 70 30, 82 36 C 110 46, 178 44, 184 56 C 188 68, 72 68, 74 82 C 76 96, 192 92, 186 106 C 180 118, 78 118, 86 130 C 96 140, 162 138, 172 146" />' +
+      '</svg>' +
+      '<svg class="pencil-icon-mover" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" fill="#fff"/>' +
+        '<path d="M15 5l4 4"/>' +
+      '</svg>' +
+    '</div>';
+  return box;
+}
+
+async function generatePencilImage(promptText, style = 'default', aspect = 'square') {
+  if (isGenerating) return;
+  const cleanPrompt = String(promptText || '').trim();
+  if (!cleanPrompt) return;
+
+  let chat = getActiveChat();
+  if (!chat) {
+    chat = { id: `chat_${Date.now()}`, title: 'New chat', pinned: false, locked: false, archived: false, messages: [] };
+    chats.unshift(chat);
+    activeChatId = chat.id;
+  }
+
+  chat.messages.push({ role: 'user', content: `Create image: ${cleanPrompt}`, images: [] });
+  saveJSON(STORAGE_KEYS.chats, chats);
+  renderHistory();
+  appendMessageRow('user', `Create image: ${cleanPrompt}`);
+
+  const { row, bubble } = appendMessageRow('assistant', '');
+  bubble.innerHTML = '';
+  bubble.appendChild(createPencilLoader());
+  setGeneratingState(true);
+  messagesList.scrollTop = messagesList.scrollHeight;
+
+  try {
+    const res = await fetch(apiUrl('/api/imagine'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: cleanPrompt, style, aspect })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.image) {
+      throw new Error(data.error || 'Could not create the image right now.');
+    }
+    const card = document.createElement('div');
+    card.className = 'generated-image-card';
+    const img = document.createElement('img');
+    img.src = data.image;
+    img.alt = cleanPrompt;
+    img.className = 'generated-image-img';
+    img.addEventListener('click', () => openLightbox(data.image));
+    const actRow = document.createElement('div');
+    actRow.className = 'generated-image-actions';
+    const dlBtn = document.createElement('button');
+    dlBtn.type = 'button';
+    dlBtn.className = 'mini-ghost-btn';
+    dlBtn.textContent = 'Download';
+    dlBtn.addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.href = data.image;
+      a.download = 'anipathi-pencil1.png';
+      a.click();
+    });
+    actRow.appendChild(dlBtn);
+    card.appendChild(img);
+    card.appendChild(actRow);
+    bubble.innerHTML = '';
+    bubble.appendChild(card);
+
+    chat.messages.push({ role: 'assistant', content: `Created image with Pencil 1: ${cleanPrompt}`, images: [data.image] });
+    saveJSON(STORAGE_KEYS.chats, chats);
+  } catch (err) {
+    bubble.textContent = `Error: ${err.message}`;
+  } finally {
+    setGeneratingState(false);
+    messagesList.scrollTop = messagesList.scrollHeight;
+  }
+}
+
 async function handleSend(event) {
   event.preventDefault();
   if (isGenerating) return;
@@ -1740,6 +1859,14 @@ async function handleSend(event) {
   let text = promptInput.value.trim();
   const images = [...pendingImages];
   if (!text && images.length === 0) return;
+
+  if (/^\/imagine\s+/i.test(text) && images.length === 0) {
+    const imgPrompt = text.replace(/^\/imagine\s+/i, '').trim();
+    promptInput.value = '';
+    autoResizePrompt();
+    if (imgPrompt) await generatePencilImage(imgPrompt);
+    return;
+  }
 
   const rememberMatch = text.match(/^\s*(?:remember|save to memory)\s*[:,-]?\s*(.+)$/i);
   if (rememberMatch && images.length === 0) {
@@ -2394,8 +2521,48 @@ function closeWhatsNewPopup() {
   localStorage.setItem('anipathi_seen_popup_1_3_forge', '1');
 }
 
-// Keep the 1.3 Forge demo animation visible for at least 1 full week unless manually dismissed
-const DEMO_FIRST_SEEN_KEY = 'anipathi_demo_1_3_start';
+// Pencil 1 Image Creation (Anipathi 2.0 Creation)
+let selectedImagineStyle = 'default';
+function openImagineModal() {
+  closeAllMenus();
+  if (!imagineModal) return;
+  if (imaginePromptInput && !imaginePromptInput.value.trim() && promptInput.value.trim()) {
+    imaginePromptInput.value = promptInput.value.trim();
+  }
+  imagineModal.showModal();
+  imaginePromptInput?.focus();
+}
+if (menuImagineBtn) menuImagineBtn.addEventListener('click', openImagineModal);
+if (tryPencilBtn) tryPencilBtn.addEventListener('click', openImagineModal);
+if (closeImagineBtn && imagineModal) closeImagineBtn.addEventListener('click', () => imagineModal.close());
+if (imagineModal) {
+  imagineModal.addEventListener('click', (e) => {
+    if (e.target === imagineModal) imagineModal.close();
+  });
+}
+document.querySelectorAll('.imagine-style-chip').forEach((chip) => {
+  chip.addEventListener('click', () => {
+    selectedImagineStyle = chip.getAttribute('data-img-style') || 'default';
+    document.querySelectorAll('.imagine-style-chip').forEach((c) => c.classList.toggle('is-active', c === chip));
+  });
+});
+if (applyImagineBtn && imagineModal) {
+  applyImagineBtn.addEventListener('click', async () => {
+    const p = (imaginePromptInput?.value || '').trim();
+    if (!p) {
+      showToast('Describe the image first');
+      imaginePromptInput?.focus();
+      return;
+    }
+    const aspect = imagineAspectSelect?.value || 'square';
+    imagineModal.close();
+    imaginePromptInput.value = '';
+    await generatePencilImage(p, selectedImagineStyle, aspect);
+  });
+}
+
+// Keep the 2.0 Creation intro visible for at least 1 full week unless manually dismissed
+const DEMO_FIRST_SEEN_KEY = 'anipathi_demo_2_0_start';
 const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 let demoStartTs = Number(localStorage.getItem(DEMO_FIRST_SEEN_KEY) || 0);
 if (!demoStartTs) {
@@ -2403,14 +2570,14 @@ if (!demoStartTs) {
   localStorage.setItem(DEMO_FIRST_SEEN_KEY, String(demoStartTs));
 }
 const demoExpired = Date.now() - demoStartTs > ONE_WEEK_MS;
-if (releasePill && (localStorage.getItem('anipathi_dismiss_1_3_forge') === '1' || demoExpired)) {
+if (releasePill && (localStorage.getItem('anipathi_dismiss_2_0_creation') === '1' || demoExpired)) {
   releasePill.classList.add('is-hidden');
 }
 if (dismissReleaseBtn && releasePill) {
   dismissReleaseBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     releasePill.classList.add('is-hidden');
-    localStorage.setItem('anipathi_dismiss_1_3_forge', '1');
+    localStorage.setItem('anipathi_dismiss_2_0_creation', '1');
   });
 }
 if (closeWhatsNewBtn) closeWhatsNewBtn.addEventListener('click', closeWhatsNewPopup);

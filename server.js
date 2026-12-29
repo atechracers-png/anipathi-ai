@@ -1410,6 +1410,78 @@ async function handle(req, res) {
     return send(res, 200, { query, results });
   }
 
+  // Anipathi 2.0 Creation — Pencil 1 Image Generation
+  if (req.method === "POST" && pathname === "/api/imagine") {
+    if (CLOUD_AI_ENDPOINT) {
+      const quota = checkDailyLimit(req);
+      if (!quota.allowed) {
+        return send(res, 429, {
+          error: `You've reached today's ${DAILY_MESSAGE_LIMIT}-message fair-use limit. Please come back tomorrow!`
+        });
+      }
+    }
+    const body = await readBody(req).catch(() => ({}));
+    const prompt = String(body.prompt || "").trim().slice(0, 800);
+    if (!prompt) {
+      return send(res, 400, { error: "Please describe the image you want Pencil 1 to create." });
+    }
+    if (!HF_API_KEY) {
+      return send(res, 503, {
+        error: "Pencil 1 is not connected yet. Add HF_API_KEY in Render Environment to enable image generation."
+      });
+    }
+    const style = String(body.style || "").trim();
+    const fullPrompt = style && style !== "default" ? `${prompt}, ${style} style, high quality` : prompt;
+    const aspect = String(body.aspect || "square").toLowerCase();
+    const dims =
+      aspect === "landscape"
+        ? { width: 1024, height: 640 }
+        : aspect === "portrait"
+          ? { width: 640, height: 1024 }
+          : { width: 768, height: 768 };
+
+    try {
+      const hfUrl = `https://router.huggingface.co/hf-inference/models/${HF_IMAGE_GEN_MODEL}`;
+      const hfRes = await fetch(hfUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${HF_API_KEY}`,
+          Accept: "image/png"
+        },
+        body: JSON.stringify({
+          inputs: fullPrompt,
+          parameters: { width: dims.width, height: dims.height }
+        }),
+        signal: AbortSignal.timeout(45000)
+      });
+      if (!hfRes.ok) {
+        const errText = await hfRes.text().catch(() => "");
+        let msg = `Pencil 1 could not generate the image right now (${hfRes.status}).`;
+        if (hfRes.status === 429) msg = "Pencil 1 is busy right now — please try again in a few seconds.";
+        else if (hfRes.status === 402) msg = "Image generation credits are used up for this month.";
+        else if (errText) {
+          try {
+            const p = JSON.parse(errText);
+            if (p?.error) msg = String(p.error).slice(0, 220);
+          } catch {}
+        }
+        return send(res, hfRes.status, { error: msg });
+      }
+      const contentType = hfRes.headers.get("content-type") || "image/png";
+      const arrayBuf = await hfRes.arrayBuffer();
+      const base64 = Buffer.from(arrayBuf).toString("base64");
+      return send(res, 200, {
+        image: `data:${contentType.split(";")[0]};base64,${base64}`,
+        prompt
+      });
+    } catch {
+      return send(res, 502, {
+        error: "Pencil 1 timed out while creating the image. Please try again."
+      });
+    }
+  }
+
   if (req.method === "GET" && pathname === "/api/conversations") {
     const db = readDB();
     return send(

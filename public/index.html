@@ -24,7 +24,7 @@
     "url": "https://anipathi.web.app/"
   }
   </script>
-  <link rel="stylesheet" href="./style.css?v=24" />
+  <link rel="stylesheet" href="./style.css?v=26" />
 </head>
 <body>
   <!-- Smooth Startup Splash Screen -->
@@ -228,41 +228,67 @@
 
       <div id="messagesList" class="messages-list">
         <div id="emptyState" class="empty-state">
-          <div id="releasePill" class="demo-showcase">
-            <button id="dismissReleaseBtn" type="button" class="release-dismiss demo-dismiss" aria-label="Dismiss demo">×</button>
-
-            <div class="demo-stage" aria-hidden="true">
-              <!-- Matches the real Pearl/Copper prompt bar below -->
-              <div class="demo-search-bar">
-                <span class="demo-plus">+</span>
-                <span class="demo-typed-text">give code for glowing cursor</span>
-                <span class="demo-send-dot">↑</span>
+          <!-- Anipathi 2.0 Creation — Introducing Pencil 1 (3 Floating Image Boxes + Try) -->
+          <div id="releasePill" class="pencil-intro">
+            <button id="dismissReleaseBtn" type="button" class="release-dismiss pencil-intro-dismiss" aria-label="Dismiss">×</button>
+            <div class="pencil-float-row" aria-hidden="true">
+              <!-- Card 1: Sunset Mountains -->
+              <div class="pencil-float-card pencil-float-card--1">
+                <svg viewBox="0 0 120 120" width="100%" height="100%">
+                  <defs>
+                    <linearGradient id="p1Sky" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#FDE68A"/>
+                      <stop offset="55%" stop-color="#FB923C"/>
+                      <stop offset="100%" stop-color="#9A3412"/>
+                    </linearGradient>
+                  </defs>
+                  <rect width="120" height="120" fill="url(#p1Sky)"/>
+                  <circle cx="60" cy="48" r="18" fill="#FEF3C7"/>
+                  <path d="M0 92 L34 58 L64 86 L92 50 L120 82 L120 120 L0 120 Z" fill="#431407" opacity="0.88"/>
+                  <path d="M0 104 L42 74 L76 98 L120 72 L120 120 L0 120 Z" fill="#1C1917"/>
+                </svg>
               </div>
-
-              <!-- 1s three-dot thinking state -->
-              <div class="demo-thinking-dots">
-                <i></i><i></i><i></i>
+              <!-- Card 2: Futuristic Space Orb (center elevated) -->
+              <div class="pencil-float-card pencil-float-card--2">
+                <svg viewBox="0 0 120 120" width="100%" height="100%">
+                  <defs>
+                    <linearGradient id="p2Bg" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stop-color="#0F172A"/>
+                      <stop offset="55%" stop-color="#1E3A8A"/>
+                      <stop offset="100%" stop-color="#B8734F"/>
+                    </linearGradient>
+                    <radialGradient id="p2Orb" cx="38%" cy="32%" r="65%">
+                      <stop offset="0%" stop-color="#FEF3C7"/>
+                      <stop offset="50%" stop-color="#F59E0B"/>
+                      <stop offset="100%" stop-color="#7C2D12"/>
+                    </radialGradient>
+                  </defs>
+                  <rect width="120" height="120" fill="url(#p2Bg)"/>
+                  <circle cx="26" cy="24" r="1.6" fill="#fff" opacity="0.8"/>
+                  <circle cx="96" cy="20" r="1.8" fill="#fff" opacity="0.85"/>
+                  <circle cx="88" cy="86" r="1.3" fill="#fff" opacity="0.7"/>
+                  <circle cx="60" cy="60" r="24" fill="url(#p2Orb)"/>
+                  <ellipse cx="60" cy="62" rx="44" ry="11" fill="none" stroke="#FDE68A" stroke-width="3" transform="rotate(-18 60 62)" opacity="0.85"/>
+                </svg>
               </div>
-
-              <!-- Fast AI code reply with Copy button -->
-              <div class="demo-reply-card">
-                <div class="demo-code-line"><span class="dc-tag">cursor</span> { <span class="dc-attr">box-shadow</span>: <span class="dc-str">0 0 18px #38bdf8</span>; }</div>
-                <span class="demo-copy-btn">Copy</span>
+              <!-- Card 3: Abstract Teal & Copper Waves -->
+              <div class="pencil-float-card pencil-float-card--3">
+                <svg viewBox="0 0 120 120" width="100%" height="100%">
+                  <defs>
+                    <linearGradient id="p3Bg" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stop-color="#134E4A"/>
+                      <stop offset="100%" stop-color="#0EA5E9"/>
+                    </linearGradient>
+                  </defs>
+                  <rect width="120" height="120" fill="url(#p3Bg)"/>
+                  <path d="M-10 74 Q30 34 64 68 T130 58 L130 125 L-10 125 Z" fill="#F7F5F1" opacity="0.22"/>
+                  <path d="M-10 92 Q36 58 72 90 T130 82 L130 125 L-10 125 Z" fill="#B8734F" opacity="0.9"/>
+                  <circle cx="86" cy="34" r="14" fill="#FDE68A" opacity="0.92"/>
+                </svg>
               </div>
-
-              <!-- Notification after cursor clicks Copy -->
-              <div class="demo-copied-toast">✓ Copied</div>
-
-              <!-- Animated gliding cursor (types -> clicks Send -> clicks Copy) -->
-              <svg class="demo-cursor" viewBox="0 0 24 24" width="18" height="18" fill="#111" stroke="#fff" stroke-width="1.6">
-                <path d="M4 3l7.2 17 2.4-6.4L20 11.2 4 3z" stroke-linejoin="round"/>
-              </svg>
             </div>
-
-            <!-- Frosted Pearl blur + big centered text after ~2s pause -->
-            <div class="demo-cake-overlay" aria-hidden="true">
-              <div class="demo-cake-big">Easy as a piece of cake.</div>
-            </div>
+            <div class="pencil-intro-title">Introducing <strong>Pencil 1</strong></div>
+            <button id="tryPencilBtn" type="button" class="pencil-try-btn">Try</button>
           </div>
           <h2 id="emptyGreeting" class="empty-title">Ready when you are.</h2>
         </div>
@@ -308,6 +334,14 @@
                 <div class="menu-item-body">
                   <strong>Code studio</strong>
                   <span>Write, debug, explain &amp; preview code</span>
+                </div>
+              </button>
+
+              <button id="menuImagineBtn" type="button" class="menu-item menu-item--rich" role="menuitem">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg>
+                <div class="menu-item-body">
+                  <strong>Create image</strong>
+                  <span>Draw anything with Pencil 1</span>
                 </div>
               </button>
             </div>
@@ -739,7 +773,7 @@
         <div class="about-brand-card">
           <img src="./anipathi-logo.png" alt="Anipathi" class="about-logo" />
           <div>
-            <div class="about-name">Anipathi <strong>1.3 Forge</strong></div>
+            <div class="about-name">Anipathi <strong>2.0 Creation</strong></div>
             <div class="about-credit">By <span class="atech-blue">Atech</span> <span class="racers-red">Racers</span></div>
           </div>
         </div>
@@ -748,8 +782,20 @@
         <div class="update-logs-list">
           <article class="update-log-card">
             <div class="update-log-head">
-              <strong>Anipathi 1.3 Forge</strong>
+              <strong>Anipathi 2.0 Creation</strong>
               <span class="update-log-badge is-current">Current</span>
+            </div>
+            <ul>
+              <li>Introducing <strong>Pencil 1</strong> — create images directly inside Anipathi from the <strong>+</strong> menu or the home screen.</li>
+              <li>Added floating image showcase cards and the signature pencil-scribble creation animation.</li>
+              <li>Choose style and aspect ratio, then preview or download your created images in one click.</li>
+            </ul>
+          </article>
+
+          <article class="update-log-card">
+            <div class="update-log-head">
+              <strong>Anipathi 1.3 Forge</strong>
+              <span class="update-log-badge">Released</span>
             </div>
             <ul>
               <li>Added <strong>Code Studio</strong> in the <strong>+</strong> menu (Write, Debug, Explain, Optimize, Convert).</li>
@@ -1005,6 +1051,38 @@
 
   <script src="./config.js?v=6"></script>
   <script type="module" src="./firebase-auth.js?v=6"></script>
-  <script src="./app.js?v=25"></script>
+  <!-- Pencil 1 Image Creation Modal (Anipathi 2.0 Creation) -->
+  <dialog id="imagineModal" class="writing-modal" aria-label="Create image with Pencil 1">
+    <div class="writing-card">
+      <div class="modal-header">
+        <div>
+          <h3>Pencil 1</h3>
+          <p class="writing-sub">Describe anything and watch Pencil 1 sketch it into life.</p>
+        </div>
+        <button id="closeImagineBtn" type="button" class="sb-icon-btn" aria-label="Close">×</button>
+      </div>
+      <textarea id="imaginePromptInput" rows="4" class="writing-textarea" placeholder="A cozy cabin in snowy mountains at sunset, warm glowing windows..."></textarea>
+      <div class="writing-chips" role="group" aria-label="Image style">
+        <button type="button" class="writing-chip imagine-style-chip is-active" data-img-style="default">Auto</button>
+        <button type="button" class="writing-chip imagine-style-chip" data-img-style="photorealistic">Photo</button>
+        <button type="button" class="writing-chip imagine-style-chip" data-img-style="digital illustration">Illustration</button>
+        <button type="button" class="writing-chip imagine-style-chip" data-img-style="3d render">3D</button>
+        <button type="button" class="writing-chip imagine-style-chip" data-img-style="minimalist vector">Minimal</button>
+        <button type="button" class="writing-chip imagine-style-chip" data-img-style="anime art">Anime</button>
+      </div>
+      <div class="writing-footer">
+        <label class="writing-tone-label">Ratio
+          <select id="imagineAspectSelect" class="s-select">
+            <option value="square">Square</option>
+            <option value="landscape">Landscape</option>
+            <option value="portrait">Portrait</option>
+          </select>
+        </label>
+        <button id="applyImagineBtn" type="button" class="wn-cta-btn">Create with Pencil 1</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="./app.js?v=26"></script>
 </body>
 </html>
