@@ -700,8 +700,8 @@ function syncSettingsControls() {
   emojiModeSelect.value = personalization.emojiMode || 'natural';
   customInstructionsInput.value = personalization.customInstructions || '';
   memoryEnabledToggle.checked = settings.memoryEnabled !== false;
-  endpointInput.value = settings.endpoint || DEFAULT_SETTINGS.endpoint;
-  modelNameInput.value = settings.model || 'auto';
+  if (endpointInput) endpointInput.value = settings.endpoint || DEFAULT_SETTINGS.endpoint;
+  if (modelNameInput) modelNameInput.value = settings.model || 'auto';
   renderMemoryList();
   renderArchivedList();
 }
@@ -1230,19 +1230,6 @@ function createAssistantActions(contentText, includeRegenerate) {
     actions.appendChild(speakBtn);
   }
   if (includeRegenerate) {
-    const polishBtn = document.createElement('button');
-    polishBtn.type = 'button';
-    polishBtn.className = 'msg-icon-btn';
-    polishBtn.setAttribute('data-tooltip', 'Polish writing');
-    polishBtn.setAttribute('aria-label', 'Polish writing');
-    polishBtn.innerHTML = ICONS.polish;
-    polishBtn.addEventListener('click', () => {
-      if (isGenerating) return;
-      promptInput.value = 'Rewrite your previous answer to be clearer, sharper, and more natural — remove any fluff while keeping all key facts.';
-      composerForm.requestSubmit();
-    });
-    actions.appendChild(polishBtn);
-
     const regenBtn = document.createElement('button');
     regenBtn.type = 'button';
     regenBtn.className = 'msg-icon-btn';
@@ -2125,15 +2112,17 @@ addMemoryForm.addEventListener('submit', (e) => {
   renderMemoryList();
   showToast('Memory added');
 });
-exportChatsBtn.addEventListener('click', () => {
-  const blob = new Blob([JSON.stringify(chats, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'anipathi-chats.json';
-  a.click();
-  URL.revokeObjectURL(url);
-});
+if (exportChatsBtn) {
+  exportChatsBtn.addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(chats, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'anipathi-chats.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+}
 clearChatsBtn.addEventListener('click', () => {
   if (!window.confirm('Delete all saved chats?')) return;
   chats = [];
@@ -2143,13 +2132,15 @@ clearChatsBtn.addEventListener('click', () => {
   renderMessages();
   showToast('All chats cleared');
 });
-saveConnectionBtn.addEventListener('click', () => {
-  settings.endpoint = endpointInput.value.trim() || DEFAULT_SETTINGS.endpoint;
-  settings.model = modelNameInput.value.trim() || 'auto';
-  saveJSON(STORAGE_KEYS.settings, settings);
-  checkServerHealth();
-  showToast('Connection saved');
-});
+if (saveConnectionBtn) {
+  saveConnectionBtn.addEventListener('click', () => {
+    settings.endpoint = endpointInput?.value?.trim() || DEFAULT_SETTINGS.endpoint;
+    settings.model = modelNameInput?.value?.trim() || 'auto';
+    saveJSON(STORAGE_KEYS.settings, settings);
+    checkServerHealth();
+    showToast('Connection saved');
+  });
+}
 
 // Composer plus popover
 if (plusMenuBtn && plusPopover) {

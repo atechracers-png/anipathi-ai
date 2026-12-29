@@ -287,14 +287,6 @@
                 <kbd>Ctrl+U</kbd>
               </button>
 
-              <button id="menuLibraryBtn" type="button" class="menu-item menu-item--rich" role="menuitem">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-                <div class="menu-item-body">
-                  <strong>Add from library</strong>
-                  <span>Browse and search your files</span>
-                </div>
-              </button>
-
               <button id="menuSearchToggleBtn" type="button" class="menu-item menu-item--rich" role="menuitem">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
                 <div class="menu-item-body">
@@ -728,15 +720,7 @@
       <!-- Data Controls Panel -->
       <div class="settings-panel is-hidden" data-panel="data">
         <h2 class="settings-page-title">Data controls</h2>
-        <p class="settings-page-subtitle">Export or clear your local conversation history</p>
-
-        <div class="settings-row">
-          <div>
-            <div class="s-row-title">Export chats</div>
-            <div class="s-row-desc">Download all conversations as a JSON file</div>
-          </div>
-          <button id="exportChatsBtn" type="button" class="mini-ghost-btn">Export</button>
-        </div>
+        <p class="settings-page-subtitle">Manage your conversation history on this device</p>
 
         <div class="settings-row">
           <div>
@@ -745,17 +729,6 @@
           </div>
           <button id="clearChatsBtn" type="button" class="danger-pill-btn">Clear all</button>
         </div>
-
-        <details class="advanced-section">
-          <summary>Local model connection</summary>
-          <div class="advanced-body">
-            <label class="field-label" for="endpointInput">Local server URL</label>
-            <input id="endpointInput" type="url" class="pill-input" placeholder="http://127.0.0.1:11434/v1/chat/completions" />
-            <label class="field-label" for="modelNameInput">Model</label>
-            <input id="modelNameInput" type="text" class="pill-input" placeholder="auto (picks Qwen 3.5)" />
-            <button id="saveConnectionBtn" type="button" class="mini-copper-btn" style="align-self:flex-start;">Save connection</button>
-          </div>
-        </details>
       </div>
 
       <!-- About & Update Logs Panel -->
@@ -767,7 +740,7 @@
           <img src="./anipathi-logo.png" alt="Anipathi" class="about-logo" />
           <div>
             <div class="about-name">Anipathi <strong>1.3 Forge</strong></div>
-            <div class="about-credit">Made by Team <span class="atech-blue">Atech</span> <span class="racers-red">Racers</span> — Anant and Mayank</div>
+            <div class="about-credit">By <span class="atech-blue">Atech</span> <span class="racers-red">Racers</span></div>
           </div>
         </div>
 
@@ -779,10 +752,11 @@
               <span class="update-log-badge is-current">Current</span>
             </div>
             <ul>
-              <li>Added <strong>Code Studio</strong> in the <strong>+</strong> menu (Write, Debug, Explain, Optimize, Convert) with multi-language support.</li>
-              <li>Added <strong>Live Code Preview</strong> (<code>Preview</code>) right inside the app for HTML &amp; SVG outputs.</li>
-              <li>Added one-click <strong>Download</strong> button on every code block alongside <strong>Copy</strong>.</li>
-              <li>Paired coding &amp; reasoning with <strong>DeepSeek V4.1 Flash</strong> (auto-fallback to Groq).</li>
+              <li>Added <strong>Code Studio</strong> in the <strong>+</strong> menu (Write, Debug, Explain, Optimize, Convert).</li>
+              <li>Added <strong>Live Preview</strong> for HTML &amp; SVG outputs right inside the chat.</li>
+              <li>Added one-click <strong>Download</strong> button on every code block.</li>
+              <li>Added slide-out Settings menu on mobile for easier navigation.</li>
+              <li>Cleaner Settings, Update Logs, and smoother home-screen demo animation.</li>
             </ul>
           </article>
 
@@ -793,9 +767,8 @@
             </div>
             <ul>
               <li>Added <strong>Writing Studio</strong> in the <strong>+</strong> menu (Rewrite, Grammar, Shorter, Expand, Email, Summary, Bullet points + 6 tones).</li>
-              <li>Added one-tap <strong>Polish writing</strong> action under replies for clearer, sharper prose.</li>
-              <li>Improved reliability with automatic server wake-up, 6-provider failover chain, and 300/day fair-use cap with remaining percentage reminders.</li>
-              <li>Added smoother demo animation and cleaner popup visuals.</li>
+              <li>Sharper, more natural writing quality and faster responses.</li>
+              <li>Added daily fair-use limit with a remaining percentage reminder.</li>
             </ul>
           </article>
 
@@ -805,10 +778,9 @@
               <span class="update-log-badge">Released</span>
             </div>
             <ul>
-              <li>Unified chat, image analysis, and live web search into a single model.</li>
-              <li>Added automatic web search with live site logos and compact <strong>Sources</strong> pills.</li>
-              <li>Added <strong>+</strong> menu with <strong>Add photos &amp; files</strong> (<code>Ctrl+U</code>), <strong>Add from library</strong>, and <strong>Web search</strong>.</li>
-              <li><strong>Better UI</strong> — refined Pearl/Copper/Dark/System themes, cleaner chat layout, smoother sidebar, crisp typography, and subtle icon-only actions.</li>
+              <li>Unified chat, image analysis, and live web search into one experience.</li>
+              <li>Automatic web search with live site logos and compact <strong>Sources</strong> pills.</li>
+              <li><strong>Better UI</strong> — refined Light, Dark &amp; System themes, cleaner chat layout, and smoother sidebar.</li>
             </ul>
           </article>
 
@@ -818,9 +790,8 @@
               <span class="update-log-badge">Released</span>
             </div>
             <ul>
-              <li>Core conversational AI chat with Markdown formatting and code copying.</li>
-              <li>Firebase passwordless email link login, Google Sign-In, and Guest mode.</li>
-              <li>Custom Anipathi branding, startup splash screen, saved chats, and memory.</li>
+              <li>Core conversational AI with clean Markdown formatting and code copying.</li>
+              <li>Saved chats, archived chats, and personal memory controls.</li>
             </ul>
           </article>
         </div>
@@ -1034,6 +1005,6 @@
 
   <script src="./config.js?v=6"></script>
   <script type="module" src="./firebase-auth.js?v=6"></script>
-  <script src="./app.js?v=23"></script>
+  <script src="./app.js?v=25"></script>
 </body>
 </html>
