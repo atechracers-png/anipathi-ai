@@ -121,8 +121,10 @@ const tabSignup = document.getElementById('tabSignup');
 const tabLogin = document.getElementById('tabLogin');
 const authForm = document.getElementById('authForm');
 const authEmail = document.getElementById('authEmail');
+const authPassword = document.getElementById('authPassword');
 const authFeedback = document.getElementById('authFeedback');
 const authSubmitBtn = document.getElementById('authSubmitBtn');
+const emailLinkBtn = document.getElementById('emailLinkBtn');
 const googleSignInBtn = document.getElementById('googleSignInBtn');
 
 // Workspace DOM
@@ -1368,6 +1370,76 @@ function renderMessages() {
   messagesList.scrollTop = messagesList.scrollHeight;
 }
 
+function buildGeneratedImageCard(src, altText) {
+  const card = document.createElement('div');
+  card.className = 'generated-image-card';
+
+  const frame = document.createElement('div');
+  frame.className = 'generated-image-frame';
+
+  const img = document.createElement('img');
+  img.src = src;
+  img.alt = altText || 'Created with Pencil 1';
+  img.className = 'generated-image-img';
+  img.addEventListener('click', () => openLightbox(src));
+  frame.appendChild(img);
+
+  const wm = document.createElement('img');
+  wm.src = './anipathi-favicon.png';
+  wm.alt = '';
+  wm.className = 'generated-image-watermark';
+  wm.setAttribute('aria-hidden', 'true');
+  frame.appendChild(wm);
+
+  const actRow = document.createElement('div');
+  actRow.className = 'generated-image-actions';
+  const brandTag = document.createElement('span');
+  brandTag.className = 'generated-image-brand';
+  brandTag.innerHTML = '<img src="./anipathi-favicon.png" alt="" /> Created with <strong>Pencil 1</strong>';
+
+  const dlBtn = document.createElement('button');
+  dlBtn.type = 'button';
+  dlBtn.className = 'mini-ghost-btn';
+  dlBtn.textContent = 'Download';
+  dlBtn.addEventListener('click', async () => {
+    try {
+      const baseImg = new Image();
+      baseImg.crossOrigin = 'anonymous';
+      await new Promise((res, rej) => { baseImg.onload = res; baseImg.onerror = rej; baseImg.src = src; });
+      const canvas = document.createElement('canvas');
+      canvas.width = baseImg.naturalWidth || 768;
+      canvas.height = baseImg.naturalHeight || 768;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(baseImg, 0, 0, canvas.width, canvas.height);
+
+      const logo = new Image();
+      await new Promise((res, rej) => { logo.onload = res; logo.onerror = rej; logo.src = './anipathi-favicon.png'; });
+      const size = Math.max(28, Math.round(canvas.width * 0.065));
+      const pad = Math.round(size * 0.45);
+      ctx.globalAlpha = 0.45;
+      ctx.drawImage(logo, canvas.width - size - pad, canvas.height - size - pad, size, size);
+      ctx.globalAlpha = 1;
+
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = 'anipathi-pencil1.png';
+      a.click();
+    } catch {
+      const a = document.createElement('a');
+      a.href = src;
+      a.target = '_blank';
+      a.download = 'anipathi-pencil1.png';
+      a.click();
+    }
+  });
+
+  actRow.appendChild(brandTag);
+  actRow.appendChild(dlBtn);
+  card.appendChild(frame);
+  card.appendChild(actRow);
+  return card;
+}
+
 function appendMessageRow(role, content, options = {}) {
   emptyState.classList.add('is-hidden');
   chatShell.classList.remove('is-empty');
@@ -1392,29 +1464,7 @@ function appendMessageRow(role, content, options = {}) {
     bubble.textContent = content;
   } else if (Array.isArray(options.images) && options.images.length > 0) {
     options.images.forEach((src) => {
-      const card = document.createElement('div');
-      card.className = 'generated-image-card';
-      const img = document.createElement('img');
-      img.src = src;
-      img.alt = content || 'Created with Pencil 1';
-      img.className = 'generated-image-img';
-      img.addEventListener('click', () => openLightbox(src));
-      const actRow = document.createElement('div');
-      actRow.className = 'generated-image-actions';
-      const dlBtn = document.createElement('button');
-      dlBtn.type = 'button';
-      dlBtn.className = 'mini-ghost-btn';
-      dlBtn.textContent = 'Download';
-      dlBtn.addEventListener('click', () => {
-        const a = document.createElement('a');
-        a.href = src;
-        a.download = 'anipathi-pencil1.png';
-        a.click();
-      });
-      actRow.appendChild(dlBtn);
-      card.appendChild(img);
-      card.appendChild(actRow);
-      bubble.appendChild(card);
+      bubble.appendChild(buildGeneratedImageCard(src, content));
     });
   } else {
     appendThoughtPanel(bubble, options.thought);
@@ -1679,13 +1729,13 @@ async function generateAssistantReply(chat, { useSearch, searchText, hasImages }
       throw new Error(errData.error || `Request failed (${response.status})`);
     }
 
-    // Show clean percentage reminder after 50% (50/100) messages used today
+    // Show clean percentage-only reminder after 50% of today's limit is used
     const qLimit = Number(response.headers.get('X-RateLimit-Limit') || 0);
     const qUsed = Number(response.headers.get('X-RateLimit-Used') || 0);
     const qRem = Number(response.headers.get('X-RateLimit-Remaining') || 0);
     if (qLimit > 0 && qUsed >= Math.ceil(qLimit * 0.5)) {
       const pctLeft = Math.max(0, Math.round((qRem / qLimit) * 100));
-      showToast(`${pctLeft}% of today's limit left (${qRem}/${qLimit} messages)`);
+      showToast(`${pctLeft}% of today's limit left`);
     }
     recordUsageEvent('msg');
 
@@ -1832,10 +1882,11 @@ async function generatePencilImage(promptText, style = 'default', aspect = 'squa
     const data = await res.json().catch(() => ({}));
     let finalImageSrc = data?.image || '';
     if (!res.ok || !finalImageSrc) {
-      // Direct browser fallback bypasses cloud server IP limits
+      // Direct browser fallback with FLUX + enhance for crisp full-frame images
+      const enhancedPrompt = `${cleanPrompt}, crisp detail, sharp focus, full frame, no borders, no text`;
       finalImageSrc =
-        `https://image.pollinations.ai/prompt/${encodeURIComponent(cleanPrompt)}` +
-        `?width=768&height=768&nologo=true&seed=${Math.floor(Math.random() * 999999)}`;
+        `https://image.pollinations.ai/prompt/${encodeURIComponent(enhancedPrompt)}` +
+        `?model=flux&width=1024&height=1024&enhance=true&nologo=true&seed=${Math.floor(Math.random() * 999999)}`;
     }
 
     // Preload while keeping the Pencil 1 scribble animation visible until the real image arrives
@@ -1847,31 +1898,8 @@ async function generatePencilImage(promptText, style = 'default', aspect = 'squa
       pre.src = finalImageSrc;
     });
 
-    const card = document.createElement('div');
-    card.className = 'generated-image-card';
-    const img = document.createElement('img');
-    img.src = finalImageSrc;
-    img.alt = cleanPrompt;
-    img.className = 'generated-image-img';
-    img.addEventListener('click', () => openLightbox(finalImageSrc));
-    const actRow = document.createElement('div');
-    actRow.className = 'generated-image-actions';
-    const dlBtn = document.createElement('button');
-    dlBtn.type = 'button';
-    dlBtn.className = 'mini-ghost-btn';
-    dlBtn.textContent = 'Download';
-    dlBtn.addEventListener('click', () => {
-      const a = document.createElement('a');
-      a.href = finalImageSrc;
-      a.target = '_blank';
-      a.download = 'anipathi-pencil1.png';
-      a.click();
-    });
-    actRow.appendChild(dlBtn);
-    card.appendChild(img);
-    card.appendChild(actRow);
     bubble.innerHTML = '';
-    bubble.appendChild(card);
+    bubble.appendChild(buildGeneratedImageCard(finalImageSrc, cleanPrompt));
 
     chat.messages.push({ role: 'assistant', content: `Created image with Pencil 1: ${cleanPrompt}`, images: [finalImageSrc] });
     saveJSON(STORAGE_KEYS.chats, chats);
@@ -2108,23 +2136,58 @@ tabLogin.addEventListener('click', () => setAuthTab('login'));
 authForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   const email = authEmail.value.trim().toLowerCase();
+  const password = authPassword ? authPassword.value : '';
   if (!email) return;
+  if (!password || password.length < 6) {
+    authFeedback.classList.remove('is-success');
+    authFeedback.textContent = 'Enter a password (at least 6 characters), or click Send Sign-In Link below.';
+    return;
+  }
   authFeedback.classList.remove('is-success');
   authFeedback.textContent = '';
   setAuthBusy(true);
   try {
     const fbAuth = await waitForFirebaseAuth();
-    await fbAuth.sendEmailLink(email);
-    authFeedback.classList.add('is-success');
-    authFeedback.textContent = `Check your email! We sent a sign-in link to ${email}.`;
+    const profile =
+      authMode === 'signup'
+        ? await fbAuth.signUpWithEmailPassword(email, password)
+        : await fbAuth.signInWithEmailPassword(email, password);
+    enterWorkspace(profile, { showSplash: true });
   } catch (err) {
     authFeedback.textContent = window.AnipathiAuth?.formatAuthError
       ? window.AnipathiAuth.formatAuthError(err)
-      : (err?.message || 'Could not send sign-in link.');
+      : (err?.message || 'Authentication failed.');
   } finally {
     setAuthBusy(false);
   }
 });
+
+if (emailLinkBtn) {
+  emailLinkBtn.addEventListener('click', async () => {
+    const email = authEmail.value.trim().toLowerCase();
+    if (!email) {
+      authFeedback.classList.remove('is-success');
+      authFeedback.textContent = 'Please enter your email address first.';
+      authEmail.focus();
+      return;
+    }
+    authFeedback.classList.remove('is-success');
+    authFeedback.textContent = '';
+    setAuthBusy(true);
+    try {
+      const fbAuth = await waitForFirebaseAuth();
+      await fbAuth.sendEmailLink(email);
+      authFeedback.classList.add('is-success');
+      authFeedback.textContent = `Check your email! We sent a sign-in link to ${email}.`;
+    } catch (err) {
+      authFeedback.textContent = window.AnipathiAuth?.formatAuthError
+        ? window.AnipathiAuth.formatAuthError(err)
+        : (err?.message || 'Could not send sign-in link.');
+    } finally {
+      setAuthBusy(false);
+    }
+  });
+}
 skipAuthBtn.addEventListener('click', () => {
   authFeedback.textContent = '';
   enterWorkspace({ name: 'Guest', email: '', provider: 'guest' }, { showSplash: true });
@@ -2613,10 +2676,10 @@ if (applyImagineBtn && imagineModal) {
   });
 }
 
-// ---------- Usage Tracking & Analytics Graph (100 msgs/day, 700/week, 5 images/day) ----------
+// ---------- Usage Tracking & Percentage Analytics Graph ----------
 const USAGE_KEY = 'anipathi_usage_log_v1';
-const DAILY_MSG_CAP = 100;
-const WEEKLY_MSG_CAP = 700;
+const DAILY_MSG_CAP = 50;
+const WEEKLY_MSG_CAP = 350;
 const DAILY_IMG_CAP = 5;
 let currentUsageRange = 'daily';
 
@@ -2642,8 +2705,8 @@ function recordUsageEvent(kind) {
   if (keys.length > 120) keys.slice(0, keys.length - 120).forEach((k) => delete log[k]);
   saveJSON(USAGE_KEY, log);
   if (kind === 'img' && log[key].imgs >= 3) {
-    const rem = Math.max(0, DAILY_IMG_CAP - log[key].imgs);
-    showToast(`Pencil 1: ${rem}/${DAILY_IMG_CAP} images left today`);
+    const pctLeft = Math.max(0, Math.round(((DAILY_IMG_CAP - log[key].imgs) / DAILY_IMG_CAP) * 100));
+    showToast(`Pencil 1: ${pctLeft}% left today`);
   }
 }
 
@@ -2653,20 +2716,20 @@ function renderUsagePanel() {
   let weekMsgs = 0;
   for (let i = 0; i < 7; i++) weekMsgs += log[getTodayKey(i)]?.msgs || 0;
 
-  const setMeter = (pctId, textId, barId, used, cap, unit) => {
+  const setMeter = (pctId, textId, barId, used, cap, periodLabel) => {
     const pctLeft = Math.max(0, Math.round(((cap - used) / cap) * 100));
     const pctUsed = Math.min(100, Math.round((used / cap) * 100));
     const pEl = document.getElementById(pctId);
     const tEl = document.getElementById(textId);
     const bEl = document.getElementById(barId);
     if (pEl) pEl.textContent = `${pctLeft}% remaining`;
-    if (tEl) tEl.textContent = `${used} / ${cap} ${unit}`;
+    if (tEl) tEl.textContent = `${pctUsed}% used ${periodLabel}`;
     if (bEl) bEl.style.width = `${pctUsed}%`;
   };
 
-  setMeter('dailyUsagePct', 'dailyUsageText', 'dailyUsageBar', today.msgs, DAILY_MSG_CAP, 'messages used today');
-  setMeter('weeklyUsagePct', 'weeklyUsageText', 'weeklyUsageBar', weekMsgs, WEEKLY_MSG_CAP, 'messages used in past 7 days');
-  setMeter('imageUsagePct', 'imageUsageText', 'imageUsageBar', today.imgs, DAILY_IMG_CAP, 'images created today');
+  setMeter('dailyUsagePct', 'dailyUsageText', 'dailyUsageBar', today.msgs, DAILY_MSG_CAP, 'today');
+  setMeter('weeklyUsagePct', 'weeklyUsageText', 'weeklyUsageBar', weekMsgs, WEEKLY_MSG_CAP, 'this week');
+  setMeter('imageUsagePct', 'imageUsageText', 'imageUsageBar', today.imgs, DAILY_IMG_CAP, 'today');
   renderUsageChart(currentUsageRange);
 }
 
@@ -2675,6 +2738,8 @@ function renderUsageChart(range) {
   if (!chart) return;
   const log = loadUsageLog();
   let buckets = [];
+  let msgCapPerBucket = DAILY_MSG_CAP;
+  let imgCapPerBucket = DAILY_IMG_CAP;
 
   if (range === 'daily') {
     for (let i = 6; i >= 0; i--) {
@@ -2684,6 +2749,8 @@ function renderUsageChart(range) {
       buckets.push({ label: lbl, msgs: log[key]?.msgs || 0, imgs: log[key]?.imgs || 0 });
     }
   } else if (range === 'weekly') {
+    msgCapPerBucket = WEEKLY_MSG_CAP;
+    imgCapPerBucket = DAILY_IMG_CAP * 7;
     for (let w = 3; w >= 0; w--) {
       let msgs = 0; let imgs = 0;
       for (let d = 0; d < 7; d++) {
@@ -2693,6 +2760,8 @@ function renderUsageChart(range) {
       buckets.push({ label: w === 0 ? 'This wk' : `${w}w ago`, msgs, imgs });
     }
   } else {
+    msgCapPerBucket = DAILY_MSG_CAP * 30;
+    imgCapPerBucket = DAILY_IMG_CAP * 30;
     const now = new Date();
     for (let m = 5; m >= 0; m--) {
       const dt = new Date(now.getFullYear(), now.getMonth() - m, 1);
@@ -2705,35 +2774,40 @@ function renderUsageChart(range) {
     }
   }
 
-  let totalMsgs = 0; let totalImgs = 0; let maxVal = 1; let peakLbl = '—'; let peakTotal = 0;
-  buckets.forEach((b) => {
-    totalMsgs += b.msgs;
-    totalImgs += b.imgs;
-    const t = b.msgs + b.imgs;
-    if (t > peakTotal) { peakTotal = t; peakLbl = b.label; }
-    maxVal = Math.max(maxVal, b.msgs, b.imgs);
+  let totalMsgPct = 0; let totalImgPct = 0; let peakLbl = '—'; let peakPct = 0;
+  const rows = buckets.map((b) => {
+    const msgPct = Math.min(100, Math.round((b.msgs / msgCapPerBucket) * 100));
+    const imgPct = Math.min(100, Math.round((b.imgs / imgCapPerBucket) * 100));
+    totalMsgPct += msgPct;
+    totalImgPct += imgPct;
+    const top = Math.max(msgPct, imgPct);
+    if (top > peakPct) { peakPct = top; peakLbl = b.label; }
+    return { label: b.label, msgPct, imgPct };
   });
 
+  const avgMsgPct = Math.round(totalMsgPct / Math.max(1, rows.length));
+  const avgImgPct = Math.round(totalImgPct / Math.max(1, rows.length));
   const sM = document.getElementById('statTotalMsgs');
   const sI = document.getElementById('statTotalImgs');
   const sP = document.getElementById('statPeakLabel');
-  if (sM) sM.textContent = String(totalMsgs);
-  if (sI) sI.textContent = String(totalImgs);
+  if (sM) sM.textContent = `${avgMsgPct}%`;
+  if (sI) sI.textContent = `${avgImgPct}%`;
   if (sP) sP.textContent = peakLbl;
 
   chart.innerHTML = '';
-  buckets.forEach((b) => {
+  rows.forEach((r) => {
     const col = document.createElement('div');
     col.className = 'uc-col';
-    const msgH = b.msgs > 0 ? Math.max(6, Math.round((b.msgs / maxVal) * 100)) : 2;
-    const imgH = b.imgs > 0 ? Math.max(6, Math.round((b.imgs / maxVal) * 100)) : 2;
+    const msgH = r.msgPct > 0 ? Math.max(6, r.msgPct) : 2;
+    const imgH = r.imgPct > 0 ? Math.max(6, r.imgPct) : 2;
+    const topPct = Math.max(r.msgPct, r.imgPct);
     col.innerHTML =
-      `<div class="uc-val">${b.msgs + b.imgs || ''}</div>` +
+      `<div class="uc-val">${topPct > 0 ? topPct + '%' : ''}</div>` +
       `<div class="uc-bars">` +
-        `<div class="uc-bar uc-bar--msg" style="height:${msgH}%" title="${b.msgs} messages"></div>` +
-        `<div class="uc-bar uc-bar--img" style="height:${imgH}%" title="${b.imgs} images"></div>` +
+        `<div class="uc-bar uc-bar--msg" style="height:${msgH}%" title="Messages: ${r.msgPct}%"></div>` +
+        `<div class="uc-bar uc-bar--img" style="height:${imgH}%" title="Images: ${r.imgPct}%"></div>` +
       `</div>` +
-      `<div class="uc-lbl">${escapeHtml(b.label)}</div>`;
+      `<div class="uc-lbl">${escapeHtml(r.label)}</div>`;
     chart.appendChild(col);
   });
 }

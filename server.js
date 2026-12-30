@@ -36,7 +36,12 @@ const HF_IMAGE_GEN_MODEL = String(
 ).trim();
 const TAVILY_API_KEY = String(process.env.TAVILY_API_KEY || "").trim();
 const SERPER_API_KEY = String(process.env.SERPER_API_KEY || "").trim();
-const DAILY_MESSAGE_LIMIT = Math.max(1, Number(process.env.DAILY_MESSAGE_LIMIT || 100));
+const CLOUDFLARE_ACCOUNT_ID = String(process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
+const CLOUDFLARE_API_TOKEN = String(process.env.CLOUDFLARE_API_TOKEN || "").trim();
+const CF_IMAGE_MODEL = String(
+  process.env.CF_IMAGE_MODEL || "@cf/black-forest-labs/flux-1-schnell"
+).trim();
+const DAILY_MESSAGE_LIMIT = Math.max(1, Number(process.env.DAILY_MESSAGE_LIMIT || 50));
 const DAILY_IMAGE_LIMIT = Math.max(1, Number(process.env.DAILY_IMAGE_LIMIT || 5));
 const dailyUsageMap = new Map();
 const dailyImageUsageMap = new Map();
@@ -1430,11 +1435,6 @@ async function handle(req, res) {
     if (!prompt) {
       return send(res, 400, { error: "Please describe the image you want Pencil 1 to create." });
     }
-    if (!HF_API_KEY) {
-      return send(res, 503, {
-        error: "Pencil 1 is not connected yet. Add HF_API_KEY in Render Environment to enable image generation."
-      });
-    }
     const style = String(body.style || "").trim();
     const fullPrompt = style && style !== "default" ? `${prompt}, ${style} style, high quality` : prompt;
     const aspect = String(body.aspect || "square").toLowerCase();
@@ -1446,6 +1446,50 @@ async function handle(req, res) {
           : { width: 768, height: 768 };
 
     try {
+      const attempts = [];
+
+      // Priority #1: Cloudflare Workers AI FLUX.1-schnell (FREE 10k neurons/day, no card, ZERO watermark!)
+      if (CLOUDFLARE_ACCOUNT_ID && CLOUDFLARE_API_TOKEN) {
+        try {
+          const cfUrl = `https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/ai/run/${CF_IMAGE_MODEL}`;
+          const cfRes = await fetch(cfUrl, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${CLOUDFLARE_API_TOKEN}`
+            },
+            body: JSON.stringify({
+              prompt: `${fullPrompt}, crisp detail, sharp focus`,
+              num_steps: 4
+            }),
+            signal: AbortSignal.timeout(30000)
+          });
+          if (cfRes.ok) {
+            const cType = cfRes.headers.get("content-type") || "";
+            if (cType.includes("application/json")) {
+              const cfData = await cfRes.json();
+              const imgB64 = cfData?.result?.image;
+              if (imgB64) {
+                return send(res, 200, {
+                  image: `data:image/jpeg;base64,${imgB64}`,
+                  prompt
+                });
+              }
+            } else {
+              const arrayBuf = await cfRes.arrayBuffer();
+              const base64 = Buffer.from(arrayBuf).toString("base64");
+              return send(res, 200, {
+                image: `data:${(cType || "image/png").split(";")[0]};base64,${base64}`,
+                prompt
+              });
+            }
+          }
+          attempts.push(`cloudflare:${cfRes.status}`);
+        } catch {
+          attempts.push("cloudflare:err");
+        }
+      }
+
       const modelsToTry = HF_API_KEY
         ? [
             HF_IMAGE_GEN_MODEL,
@@ -1455,7 +1499,6 @@ async function handle(req, res) {
           ].filter((v, i, a) => v && a.indexOf(v) === i)
         : [];
 
-      const attempts = [];
       let hfRes = null;
       for (const imgModel of modelsToTry) {
         try {
@@ -1491,11 +1534,12 @@ async function handle(req, res) {
         });
       }
 
-      // Automatic free backup: Pollinations.ai (server-side attempt)
+      // Automatic free backup: Pollinations.ai with FLUX + enhance for sharper full-frame images
       const seed = Math.floor(Math.random() * 999999);
+      const enhancedPrompt = `${fullPrompt}, crisp detail, sharp focus, full frame, no borders, no text`;
       const pollUrl =
-        `https://image.pollinations.ai/prompt/${encodeURIComponent(fullPrompt)}` +
-        `?width=${dims.width}&height=${dims.height}&nologo=true&seed=${seed}`;
+        `https://image.pollinations.ai/prompt/${encodeURIComponent(enhancedPrompt)}` +
+        `?model=flux&width=1024&height=1024&enhance=true&nologo=true&seed=${seed}`;
       try {
         const pollRes = await fetch(pollUrl, {
           headers: { "User-Agent": "Anipathi/2.0" },

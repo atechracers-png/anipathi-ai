@@ -2803,18 +2803,50 @@ body.font-large .composer-input { font-size: 1.06rem; }
   max-width: min(380px, 86vw);
 }
 
+.generated-image-frame {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--border, rgba(37, 37, 37, 0.12));
+}
+
 .generated-image-img {
   width: 100%;
-  border-radius: 16px;
-  border: 1px solid var(--border, rgba(37, 37, 37, 0.12));
   cursor: zoom-in;
   display: block;
+}
+
+.generated-image-watermark {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  opacity: 0.45;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.35));
 }
 
 .generated-image-actions {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
+}
+
+.generated-image-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.74rem;
+  color: var(--muted, #6B655D);
+}
+
+.generated-image-brand img {
+  width: 15px;
+  height: 15px;
+  object-fit: contain;
 }
 
 /* ---------- Smooth Real-UI Demo Showcase (White border, bigger, shifted up, NO hover lift) ---------- */

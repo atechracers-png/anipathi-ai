@@ -24,7 +24,7 @@
     "url": "https://anipathi.web.app/"
   }
   </script>
-  <link rel="stylesheet" href="./style.css?v=29" />
+  <link rel="stylesheet" href="./style.css?v=32" />
 </head>
 <body>
   <!-- Smooth Startup Splash Screen -->
@@ -52,7 +52,7 @@
     <main class="auth-card">
       <div class="brand-lockup">
         <h1 class="brand-title"><span>ANI</span><span class="copper-text">PATHI</span></h1>
-        <p class="brand-subtitle">Anipathi 1.0</p>
+        <p class="brand-subtitle">Intelligence for a better tomorrow</p>
       </div>
 
       <div class="auth-toggle" role="tablist" aria-label="Authentication mode">
@@ -67,8 +67,11 @@
       <form id="authForm" class="auth-form">
         <label class="sr-only" for="authEmail">Email address</label>
         <input id="authEmail" type="email" class="pill-input" placeholder="Email address" required autocomplete="email" />
+        <label class="sr-only" for="authPassword">Password</label>
+        <input id="authPassword" type="password" class="pill-input" placeholder="Password (min. 6 characters)" autocomplete="current-password" />
         <p id="authFeedback" class="auth-feedback" role="status" aria-live="polite"></p>
-        <button id="authSubmitBtn" type="submit" class="pill-btn pill-btn--copper">Continue with Email</button>
+        <button id="authSubmitBtn" type="submit" class="pill-btn pill-btn--copper">Continue with Password</button>
+        <button id="emailLinkBtn" type="button" class="pill-btn pill-btn--ghost">Send Sign-In Link (No Password)</button>
       </form>
 
       <div class="auth-divider"><span>OR</span></div>
@@ -792,7 +795,7 @@
               <span id="dailyUsagePct" class="usage-pct">100% remaining</span>
             </div>
             <div class="usage-card-sub">
-              <span id="dailyUsageText">0 / 100 messages used today</span>
+              <span id="dailyUsageText">0% used today</span>
               <span>Resets daily</span>
             </div>
             <div class="usage-bar-track"><div id="dailyUsageBar" class="usage-bar-fill" style="width:0%"></div></div>
@@ -800,11 +803,11 @@
 
           <div class="usage-card">
             <div class="usage-card-top">
-              <strong>Weekly message limit</strong>
+              <strong>Weekly usage limit</strong>
               <span id="weeklyUsagePct" class="usage-pct">100% remaining</span>
             </div>
             <div class="usage-card-sub">
-              <span id="weeklyUsageText">0 / 700 messages used in past 7 days</span>
+              <span id="weeklyUsageText">0% used this week</span>
               <span>Resets weekly</span>
             </div>
             <div class="usage-bar-track"><div id="weeklyUsageBar" class="usage-bar-fill" style="width:0%"></div></div>
@@ -816,7 +819,7 @@
               <span id="imageUsagePct" class="usage-pct">100% remaining</span>
             </div>
             <div class="usage-card-sub">
-              <span id="imageUsageText">0 / 5 images created today</span>
+              <span id="imageUsageText">0% used today</span>
               <span>Resets daily</span>
             </div>
             <div class="usage-bar-track"><div id="imageUsageBar" class="usage-bar-fill usage-bar-fill--copper" style="width:0%"></div></div>
@@ -1173,6 +1176,6 @@
     </div>
   </dialog>
 
-  <script src="./app.js?v=30"></script>
+  <script src="./app.js?v=33"></script>
 </body>
 </html>

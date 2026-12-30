@@ -6,6 +6,8 @@ import {
   sendSignInLinkToEmail,
   isSignInWithEmailLink,
   signInWithEmailLink,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
@@ -81,6 +83,16 @@ window.AnipathiAuth = {
   async signInWithGoogle() {
     const result = await signInWithPopup(auth, googleProvider);
     return toProfile(result.user, "google.com");
+  },
+
+  async signInWithEmailPassword(email, password) {
+    const result = await signInWithEmailAndPassword(auth, String(email || "").trim().toLowerCase(), String(password || ""));
+    return toProfile(result.user, "password");
+  },
+
+  async signUpWithEmailPassword(email, password) {
+    const result = await createUserWithEmailAndPassword(auth, String(email || "").trim().toLowerCase(), String(password || ""));
+    return toProfile(result.user, "password");
   },
 
   async sendEmailLink(email) {
