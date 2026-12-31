@@ -3199,6 +3199,8 @@ body.font-large .composer-input { font-size: 1.06rem; }
 /* ---------- Settings -> Usage & Analytics Graph ---------- */
 .usage-tabs {
   display: inline-flex;
+  align-self: flex-start;
+  width: fit-content;
   gap: 4px;
   padding: 4px;
   border-radius: 999px;
@@ -3336,13 +3338,28 @@ body.font-large .composer-input { font-size: 1.06rem; }
 }
 
 .usage-bar-chart {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 8px;
-  height: 170px;
-  padding: 18px 4px 0;
-  border-bottom: 1px solid var(--border, rgba(37, 37, 37, 0.12));
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 4px 0 0;
+  border-bottom: none;
+  color: var(--charcoal, #252525);
+}
+
+.usage-line-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.lg-point circle {
+  transition: r 0.15s ease;
+  cursor: pointer;
+}
+
+.lg-point:hover circle {
+  r: 6;
 }
 
 .uc-col {

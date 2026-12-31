@@ -2792,22 +2792,73 @@ function renderUsageChart(range) {
   if (sI) sI.textContent = `${avgImgPct}%`;
   if (sP) sP.textContent = peakLbl;
 
-  chart.innerHTML = '';
-  rows.forEach((r) => {
-    const col = document.createElement('div');
-    col.className = 'uc-col';
-    const msgH = r.msgPct > 0 ? Math.max(6, r.msgPct) : 2;
-    const imgH = r.imgPct > 0 ? Math.max(6, r.imgPct) : 2;
-    const topPct = Math.max(r.msgPct, r.imgPct);
-    col.innerHTML =
-      `<div class="uc-val">${topPct > 0 ? topPct + '%' : ''}</div>` +
-      `<div class="uc-bars">` +
-        `<div class="uc-bar uc-bar--msg" style="height:${msgH}%" title="Messages: ${r.msgPct}%"></div>` +
-        `<div class="uc-bar uc-bar--img" style="height:${imgH}%" title="Images: ${r.imgPct}%"></div>` +
-      `</div>` +
-      `<div class="uc-lbl">${escapeHtml(r.label)}</div>`;
-    chart.appendChild(col);
-  });
+  // Render crisp SVG point-and-line chart with Y-axis %, gridlines, shaded area, and data dots
+  const W = 580;
+  const H = 205;
+  const padL = 42;
+  const padR = 20;
+  const padT = 18;
+  const padB = 34;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const maxY = Math.max(25, Math.ceil(Math.max(peakPct, 10) / 25) * 25);
+  const stepX = rows.length > 1 ? plotW / (rows.length - 1) : 0;
+  const xAt = (i) => (rows.length > 1 ? padL + i * stepX : padL + plotW / 2);
+  const yAt = (val) => padT + plotH - (Math.min(maxY, val) / maxY) * plotH;
+
+  let gridSvg = '';
+  for (let g = 0; g <= 4; g++) {
+    const val = Math.round((maxY * g) / 4);
+    const y = yAt(val).toFixed(1);
+    gridSvg +=
+      `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="currentColor" stroke-opacity="0.1" stroke-dasharray="3 4" />` +
+      `<text x="${padL - 8}" y="${(Number(y) + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="currentColor" opacity="0.55">${val}%</text>`;
+  }
+
+  const msgPts = rows.map((r, i) => [xAt(i), yAt(r.msgPct), r.msgPct, r.label]);
+  const imgPts = rows.map((r, i) => [xAt(i), yAt(r.imgPct), r.imgPct, r.label]);
+  const toLine = (pts) => pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  const toArea = (pts) => {
+    if (!pts.length) return '';
+    const base = (padT + plotH).toFixed(1);
+    return `M${pts[0][0].toFixed(1)},${base} ` + pts.map((p) => `L${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ') + ` L${pts[pts.length - 1][0].toFixed(1)},${base} Z`;
+  };
+
+  const dotsSvg = (pts, color, kind) =>
+    pts
+      .map(
+        (p) =>
+          `<g class="lg-point">` +
+            `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4.5" fill="${color}" stroke="#FFFFFF" stroke-width="2"><title>${escapeHtml(p[3])} · ${kind}: ${p[2]}%</title></circle>` +
+            (p[2] > 0
+              ? `<text x="${p[0].toFixed(1)}" y="${Math.max(12, p[1] - 10).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${color}">${p[2]}%</text>`
+              : '') +
+          `</g>`
+      )
+      .join('');
+
+  const xLabelsSvg = rows
+    .map(
+      (r, i) =>
+        `<text x="${xAt(i).toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="11.5" fill="currentColor" opacity="0.65">${escapeHtml(r.label)}</text>`
+    )
+    .join('');
+
+  chart.innerHTML =
+    `<svg class="usage-line-svg" viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Usage percentage line graph">` +
+      `<defs>` +
+        `<linearGradient id="lgMsgGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#252525" stop-opacity="0.18"/><stop offset="100%" stop-color="#252525" stop-opacity="0.01"/></linearGradient>` +
+        `<linearGradient id="lgImgGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#B8734F" stop-opacity="0.28"/><stop offset="100%" stop-color="#B8734F" stop-opacity="0.02"/></linearGradient>` +
+      `</defs>` +
+      gridSvg +
+      `<path d="${toArea(msgPts)}" fill="url(#lgMsgGrad)" />` +
+      `<path d="${toArea(imgPts)}" fill="url(#lgImgGrad)" />` +
+      `<polyline points="${toLine(msgPts)}" fill="none" stroke="#252525" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />` +
+      `<polyline points="${toLine(imgPts)}" fill="none" stroke="#B8734F" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />` +
+      dotsSvg(msgPts, '#252525', 'Messages') +
+      dotsSvg(imgPts, '#B8734F', 'Images') +
+      xLabelsSvg +
+    `</svg>`;
 }
 
 document.querySelectorAll('.usage-tab-btn').forEach((btn) => {
