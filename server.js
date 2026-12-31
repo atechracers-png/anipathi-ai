@@ -1463,10 +1463,11 @@ async function handle(req, res) {
                 "Content-Type": "application/json",
                 Authorization: `Bearer ${CLOUDFLARE_API_TOKEN}`
               },
-              body: JSON.stringify({
-                prompt: `${fullPrompt}, crisp detail, sharp focus`,
-                num_steps: cfModel.includes("flux") ? 4 : 20
-              }),
+              body: JSON.stringify(
+                cfModel.includes("flux")
+                  ? { prompt: `${fullPrompt}, crisp detail, sharp focus`, steps: 4 }
+                  : { prompt: `${fullPrompt}, crisp detail, sharp focus` }
+              ),
               signal: AbortSignal.timeout(35000)
             });
             if (cfRes.ok) {
