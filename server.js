@@ -1448,46 +1448,55 @@ async function handle(req, res) {
     try {
       const attempts = [];
 
-      // Priority #1: Cloudflare Workers AI FLUX.1-schnell (FREE 10k neurons/day, no card, ZERO watermark!)
+      // Priority #1: Cloudflare Workers AI (FREE 10k neurons/day, ZERO third-party watermark!)
       if (CLOUDFLARE_ACCOUNT_ID && CLOUDFLARE_API_TOKEN) {
-        try {
-          const cfUrl = `https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/ai/run/${CF_IMAGE_MODEL}`;
-          const cfRes = await fetch(cfUrl, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${CLOUDFLARE_API_TOKEN}`
-            },
-            body: JSON.stringify({
-              prompt: `${fullPrompt}, crisp detail, sharp focus`,
-              num_steps: 4
-            }),
-            signal: AbortSignal.timeout(30000)
-          });
-          if (cfRes.ok) {
-            const cType = cfRes.headers.get("content-type") || "";
-            if (cType.includes("application/json")) {
-              const cfData = await cfRes.json();
-              const imgB64 = cfData?.result?.image;
-              if (imgB64) {
+        const cfModels = [
+          CF_IMAGE_MODEL,
+          "@cf/stabilityai/stable-diffusion-xl-base-1.0"
+        ].filter((v, i, a) => v && a.indexOf(v) === i);
+        for (const cfModel of cfModels) {
+          try {
+            const cfUrl = `https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/ai/run/${cfModel}`;
+            const cfRes = await fetch(cfUrl, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${CLOUDFLARE_API_TOKEN}`
+              },
+              body: JSON.stringify({
+                prompt: `${fullPrompt}, crisp detail, sharp focus`,
+                num_steps: cfModel.includes("flux") ? 4 : 20
+              }),
+              signal: AbortSignal.timeout(35000)
+            });
+            if (cfRes.ok) {
+              const cType = cfRes.headers.get("content-type") || "";
+              if (cType.includes("application/json")) {
+                const cfData = await cfRes.json();
+                const imgB64 = cfData?.result?.image;
+                if (imgB64) {
+                  return send(res, 200, {
+                    image: `data:image/jpeg;base64,${imgB64}`,
+                    prompt
+                  });
+                }
+              } else {
+                const arrayBuf = await cfRes.arrayBuffer();
+                const base64 = Buffer.from(arrayBuf).toString("base64");
                 return send(res, 200, {
-                  image: `data:image/jpeg;base64,${imgB64}`,
+                  image: `data:${(cType || "image/png").split(";")[0]};base64,${base64}`,
                   prompt
                 });
               }
-            } else {
-              const arrayBuf = await cfRes.arrayBuffer();
-              const base64 = Buffer.from(arrayBuf).toString("base64");
-              return send(res, 200, {
-                image: `data:${(cType || "image/png").split(";")[0]};base64,${base64}`,
-                prompt
-              });
             }
+            const errBody = await cfRes.text().catch(() => "");
+            attempts.push(`cf:${cfModel}:${cfRes.status}:${errBody.slice(0, 80)}`);
+          } catch (e) {
+            attempts.push(`cf:${cfModel}:${e?.name || "err"}`);
           }
-          attempts.push(`cloudflare:${cfRes.status}`);
-        } catch {
-          attempts.push("cloudflare:err");
         }
+      } else {
+        attempts.push("cf:missing-env");
       }
 
       const modelsToTry = HF_API_KEY
@@ -1518,7 +1527,7 @@ async function handle(req, res) {
           });
           if (hfRes.ok) break;
           attempts.push(`${imgModel}:${hfRes.status}`);
-        } catch (e) {
+        } catch {
           attempts.push(`${imgModel}:err`);
           hfRes = null;
         }
@@ -1534,38 +1543,9 @@ async function handle(req, res) {
         });
       }
 
-      // Automatic free backup: Pollinations.ai with FLUX + enhance for sharper full-frame images
-      const seed = Math.floor(Math.random() * 999999);
-      const enhancedPrompt = `${fullPrompt}, crisp detail, sharp focus, full frame, no borders, no text`;
-      const pollUrl =
-        `https://image.pollinations.ai/prompt/${encodeURIComponent(enhancedPrompt)}` +
-        `?model=flux&width=1024&height=1024&enhance=true&nologo=true&seed=${seed}`;
-      try {
-        const pollRes = await fetch(pollUrl, {
-          headers: { "User-Agent": "Anipathi/2.0" },
-          signal: AbortSignal.timeout(25000)
-        });
-        if (pollRes.ok) {
-          const contentType = pollRes.headers.get("content-type") || "image/jpeg";
-          if (contentType.startsWith("image/")) {
-            const arrayBuf = await pollRes.arrayBuffer();
-            const base64 = Buffer.from(arrayBuf).toString("base64");
-            return send(res, 200, {
-              image: `data:${contentType.split(";")[0]};base64,${base64}`,
-              prompt
-            });
-          }
-        }
-        attempts.push(`pollinations:${pollRes.status}`);
-      } catch {
-        attempts.push("pollinations:err");
-      }
-
-      // Return direct browser-loadable URL fallback (bypasses Render datacenter IP rate limits!)
-      return send(res, 200, {
-        image: pollUrl,
-        direct: true,
-        prompt,
+      // No Pollinations fallback — keep images 100% free of third-party watermarks
+      return send(res, 502, {
+        error: "Pencil 1 could not generate a watermark-free image right now. Please check Cloudflare Workers AI settings.",
         attempts
       });
     } catch {
