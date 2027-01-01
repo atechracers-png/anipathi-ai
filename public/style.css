@@ -5113,6 +5113,99 @@ button.pc-approach-card:hover {
   padding: 10px 18px;
 }
 
+/* ---------- Tasteful Landing Page Polish (subtle, smooth, clean) ---------- */
+.landing-scroll-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2.5px;
+  width: 0%;
+  background: linear-gradient(90deg, #B8734F 0%, #E08E5A 100%);
+  transition: width 0.08s linear;
+  pointer-events: none;
+}
+
+.landing-hero-logo {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease;
+}
+
+.landing-hero-logo:hover {
+  transform: scale(1.06);
+  filter: drop-shadow(0 8px 20px rgba(184, 115, 79, 0.32));
+}
+
+.landing-launch-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.landing-launch-btn::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -80%;
+  width: 55%;
+  height: 100%;
+  background: linear-gradient(110deg, transparent 0%, rgba(255, 255, 255, 0.28) 50%, transparent 100%);
+  animation: btn-soft-sheen 5.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes btn-soft-sheen {
+  0%, 72% { left: -80%; }
+  100% { left: 140%; }
+}
+
+.landing-info-card,
+.wn-card,
+.apps-soon-card,
+.landing-team-card {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.24s ease,
+              box-shadow 0.24s ease;
+}
+
+.landing-info-card:hover,
+.wn-card:hover,
+.apps-soon-card:hover,
+.landing-team-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(184, 115, 79, 0.42);
+  box-shadow: 0 14px 32px rgba(184, 115, 79, 0.11);
+}
+
+.landing-pills span {
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.landing-pills span:hover {
+  transform: translateY(-2px);
+  border-color: rgba(184, 115, 79, 0.45);
+}
+
+.landing-section .landing-section-inner {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.landing-section.is-revealed .landing-section-inner {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-section .landing-section-inner {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .landing-launch-btn::after {
+    animation: none;
+  }
+}
+
 .landing-section--contact {
   background: var(--surface, #FFFDF9);
 }

@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Michroma&family=Orbitron:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=62" />
+  <link rel="stylesheet" href="./style.css?v=63" />
 </head>
 <body>
   <!-- Smooth Startup Splash Screen -->
@@ -51,6 +51,7 @@
   <!-- Full-Page Landing Intro (rightmost Launch button) -->
   <section id="landingView" class="landing-view" aria-label="Welcome to Anipathi">
     <header class="landing-topbar">
+      <div id="landingScrollProgress" class="landing-scroll-progress" aria-hidden="true"></div>
       <div class="landing-brand">
         <img src="./anipathi-favicon.png" alt="Anipathi" class="landing-brand-logo" />
         <span>ANIPATHI</span>
@@ -1951,6 +1952,35 @@
   <script>
     (function () {
       var TARGET_EMAIL = "atechracers@gmail.com";
+
+      // Subtle scroll progress bar + smooth section reveal on the landing page
+      var progressBar = document.getElementById("landingScrollProgress");
+      if (progressBar) {
+        var updateProgress = function () {
+          var doc = document.documentElement;
+          var max = doc.scrollHeight - doc.clientHeight;
+          var pct = max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0;
+          progressBar.style.width = pct.toFixed(1) + "%";
+        };
+        window.addEventListener("scroll", updateProgress, { passive: true });
+        updateProgress();
+      }
+      var sections = document.querySelectorAll(".landing-section");
+      if (sections.length) {
+        if ("IntersectionObserver" in window) {
+          var obs = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                entry.target.classList.add("is-revealed");
+                obs.unobserve(entry.target);
+              }
+            });
+          }, { threshold: 0.12 });
+          sections.forEach(function (sec) { obs.observe(sec); });
+        } else {
+          sections.forEach(function (sec) { sec.classList.add("is-revealed"); });
+        }
+      }
 
       var copyBtn = document.getElementById("copyContactEmailBtn");
       if (copyBtn) {
