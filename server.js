@@ -1500,6 +1500,51 @@ async function handle(req, res) {
         attempts.push("cf:missing-env");
       }
 
+      // Priority #2: NVIDIA NIM FLUX.1-schnell (uses existing NVIDIA_API_KEY, watermark-free!)
+      if (NVIDIA_API_KEY) {
+        try {
+          const nvWidth = aspect === "landscape" ? 1024 : aspect === "portrait" ? 768 : 1024;
+          const nvHeight = aspect === "landscape" ? 768 : aspect === "portrait" ? 1024 : 1024;
+          const nvRes = await fetch(
+            "https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.1-schnell",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Accept: "application/json",
+                Authorization: `Bearer ${NVIDIA_API_KEY}`
+              },
+              body: JSON.stringify({
+                prompt: `${fullPrompt}, crisp detail, sharp focus`,
+                width: nvWidth,
+                height: nvHeight,
+                steps: 4,
+                seed: 0,
+                samples: 1
+              }),
+              signal: AbortSignal.timeout(30000)
+            }
+          );
+          if (nvRes.ok) {
+            const nvData = await nvRes.json();
+            const artB64 = nvData?.artifacts?.[0]?.base64 || nvData?.data?.[0]?.b64_json;
+            if (artB64) {
+              return send(res, 200, {
+                image: `data:image/jpeg;base64,${artB64}`,
+                prompt
+              });
+            }
+          }
+          const nvErr = await nvRes.text().catch(() => "");
+          attempts.push(`nvidia:${nvRes.status}:${nvErr.slice(0, 80)}`);
+        } catch (e) {
+          attempts.push(`nvidia:${e?.name || "err"}`);
+        }
+      } else {
+        attempts.push("nvidia:missing-env");
+      }
+
+      // Priority #3: Hugging Face Inference backup
       const modelsToTry = HF_API_KEY
         ? [
             HF_IMAGE_GEN_MODEL,
