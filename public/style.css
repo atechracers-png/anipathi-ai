@@ -3280,6 +3280,28 @@ body.font-large .composer-input { font-size: 1.06rem; }
   white-space: nowrap;
 }
 
+/* ---------- Guest Trial Timer Pill (minutes only, mm:ss below 3 min) ---------- */
+.guest-timer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--copper-dark, #9A5C3C);
+  background: var(--copper-soft, rgba(184, 115, 79, 0.14));
+  border: 1px solid rgba(184, 115, 79, 0.28);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.guest-timer-pill.is-urgent {
+  color: #B42318;
+  background: rgba(180, 35, 24, 0.1);
+  border-color: rgba(180, 35, 24, 0.3);
+}
+
 /* ---------- Locked menu item (greyed out for Guests) ---------- */
 .menu-item.is-locked {
   opacity: 0.48;

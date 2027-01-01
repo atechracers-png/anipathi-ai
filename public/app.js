@@ -2220,11 +2220,16 @@ function getGuestRemainingMs() {
 
 function enforceGuestExpiry() {
   if (guestExpiryTimer) { clearInterval(guestExpiryTimer); guestExpiryTimer = null; }
-  if (!currentUser || currentUser.provider !== 'guest') return;
+  const timerPill = document.getElementById('guestTimerPill');
+  if (!currentUser || currentUser.provider !== 'guest') {
+    if (timerPill) timerPill.classList.add('is-hidden');
+    return;
+  }
   const check = () => {
     const rem = getGuestRemainingMs();
     if (rem <= 0) {
       if (guestExpiryTimer) { clearInterval(guestExpiryTimer); guestExpiryTimer = null; }
+      if (timerPill) timerPill.classList.add('is-hidden');
       logOut();
       authFeedback.classList.remove('is-success');
       authFeedback.textContent = 'Your 30-minute guest preview has ended. Sign in to keep chatting with Anipathi.';
@@ -2232,10 +2237,25 @@ function enforceGuestExpiry() {
         skipAuthBtn.textContent = 'Guest ended — Sign in';
         skipAuthBtn.disabled = true;
       }
+      return;
+    }
+    if (timerPill) {
+      timerPill.classList.remove('is-hidden');
+      const totalSec = Math.ceil(rem / 1000);
+      if (rem < 3 * 60 * 1000) {
+        const mins = Math.floor(totalSec / 60);
+        const secs = String(totalSec % 60).padStart(2, '0');
+        timerPill.textContent = `Trial · ${mins}:${secs} left`;
+        timerPill.classList.add('is-urgent');
+      } else {
+        const mins = Math.ceil(rem / 60000);
+        timerPill.textContent = `Trial · ${mins}m left`;
+        timerPill.classList.remove('is-urgent');
+      }
     }
   };
   check();
-  guestExpiryTimer = setInterval(check, 15000);
+  guestExpiryTimer = setInterval(check, 1000);
 }
 
 let landingDismissed = false;
