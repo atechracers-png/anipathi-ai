@@ -1725,10 +1725,11 @@ async function generateAssistantReply(chat, { useSearch, searchText, hasImages }
     });
 
     let response;
+    const ownerHeaders = await getOwnerAuthHeaders();
     try {
       response = await fetch(apiUrl('/api/chat'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...ownerHeaders },
         signal,
         body: requestPayload
       });
@@ -1741,7 +1742,7 @@ async function generateAssistantReply(chat, { useSearch, searchText, hasImages }
       if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
       response = await fetch(apiUrl('/api/chat'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...ownerHeaders },
         signal,
         body: requestPayload
       });
@@ -1853,11 +1854,13 @@ function createPencilLoader() {
     '<div class="pencil-canvas-label">Creating image<span class="pencil-canvas-dots"></span></div>' +
     '<div class="pencil-sketch-stage">' +
       '<svg class="pencil-scribble-svg" viewBox="0 0 260 160" preserveAspectRatio="xMidYMid meet">' +
-        '<path class="pencil-scribble-path" d="M62 28 L196 46 L68 84 L198 104 L106 138" />' +
-      '</svg>' +
-      '<svg class="pencil-icon-mover" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' +
-        '<path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" fill="#fff"/>' +
-        '<path d="M15 5l4 4"/>' +
+        '<path class="pencil-scribble-path" pathLength="100" d="M62 28 L196 46 L68 84 L198 104 L106 138" />' +
+        '<g class="pencil-tip-mover">' +
+          '<g transform="translate(-3.7, -40.7) scale(1.85)">' +
+            '<path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" fill="#fff" stroke="#111" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '<path d="M15 5l4 4" fill="none" stroke="#111" stroke-width="1.3" stroke-linecap="round"/>' +
+          '</g>' +
+        '</g>' +
       '</svg>' +
     '</div>';
   return box;
@@ -1889,11 +1892,12 @@ async function generatePencilImage(promptText, style = 'default', aspect = 'squa
 
   try {
     const reqBody = JSON.stringify({ prompt: cleanPrompt, style, aspect, enhance });
+    const ownerHeaders = await getOwnerAuthHeaders();
     let res;
     try {
       res = await fetch(apiUrl('/api/imagine'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...ownerHeaders },
         body: reqBody
       });
     } catch {
@@ -1902,7 +1906,7 @@ async function generatePencilImage(promptText, style = 'default', aspect = 'squa
       await new Promise((r) => setTimeout(r, 2500));
       res = await fetch(apiUrl('/api/imagine'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...ownerHeaders },
         body: reqBody
       });
     }
@@ -2916,7 +2920,169 @@ const USAGE_KEY = 'anipathi_usage_log_v1';
 const DAILY_MSG_CAP = 50;
 const WEEKLY_MSG_CAP = 350;
 const DAILY_IMG_CAP = 5;
+const OWNER_EMAILS = ['atechracers@gmail.com', 'anantakm01@gmail.com'];
 let currentUsageRange = 'daily';
+
+function isOwnerUser(user = currentUser) {
+  const email = String(user?.email || '').trim().toLowerCase();
+  return Boolean(email && isSignedInUser(user) && OWNER_EMAILS.includes(email));
+}
+
+async function getOwnerAuthHeaders() {
+  if (!isOwnerUser(currentUser) || !window.AnipathiAuth?.getIdToken) return {};
+  const token = await window.AnipathiAuth.getIdToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+function syncOwnerUI() {
+  const owner = isOwnerUser(currentUser);
+  const ownerNavBtn = document.getElementById('ownerNavBtn');
+  if (ownerNavBtn) ownerNavBtn.classList.toggle('is-hidden', !owner);
+  const accountNameEl = document.getElementById('accountName');
+  const popoverNameEl = document.getElementById('popoverName');
+  [accountNameEl, popoverNameEl].forEach((el) => {
+    if (!el) return;
+    const existing = el.querySelector('.owner-badge');
+    if (owner && !existing) {
+      const badge = document.createElement('span');
+      badge.className = 'owner-badge';
+      badge.textContent = 'Owner';
+      el.appendChild(badge);
+    } else if (!owner && existing) {
+      existing.remove();
+    }
+  });
+}
+
+async function loadOwnerStats() {
+  if (!isOwnerUser(currentUser)) return;
+  const chatsEl = document.getElementById('ownerChatsToday');
+  const imgsEl = document.getElementById('ownerImagesToday');
+  const bkEl = document.getElementById('ownerImageBackups');
+  try {
+    const headers = await getOwnerAuthHeaders();
+    const res = await fetch(apiUrl('/api/owner/stats'), { headers });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (chatsEl) chatsEl.textContent = String(data.chatsToday ?? 0);
+    if (imgsEl) imgsEl.textContent = String(data.imagesToday ?? 0);
+    if (bkEl) bkEl.textContent = String(data.imageBackups ?? 0);
+  } catch {}
+}
+
+document.getElementById('ownerRefreshStatsBtn')?.addEventListener('click', () => {
+  loadOwnerStats();
+  showToast('Stats refreshed');
+});
+document.getElementById('ownerTestLimitBtn')?.addEventListener('click', () => {
+  showLimitPopup('daily');
+});
+document.getElementById('ownerNavBtn')?.addEventListener('click', () => {
+  loadOwnerStats();
+});
+document.getElementById('ctrlEnhanceToggle')?.addEventListener('change', (e) => {
+  imagineEnhanceEnabled = Boolean(e.target.checked);
+  if (pencilProEnhanceBtn) {
+    pencilProEnhanceBtn.classList.toggle('is-active', imagineEnhanceEnabled);
+    pencilProEnhanceBtn.setAttribute('aria-pressed', String(imagineEnhanceEnabled));
+  }
+});
+document.getElementById('ctrlResetBannerBtn')?.addEventListener('click', () => {
+  localStorage.removeItem('anipathi_dismiss_2_0_creation');
+  releasePill?.classList.remove('is-hidden');
+  showToast('Home showcase banner restored');
+});
+
+// Privacy Center sub-navigation & quick jumps inside Settings
+function showPrivacyCenterView(viewId) {
+  document.querySelectorAll('.pc-view').forEach((v) => {
+    v.classList.toggle('is-hidden', v.id !== viewId);
+  });
+}
+
+document.querySelectorAll('[data-pc-target]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const target = btn.getAttribute('data-pc-target');
+    if (target) showPrivacyCenterView(target);
+  });
+});
+
+document.querySelectorAll('[data-pc-back]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    showPrivacyCenterView(btn.getAttribute('data-pc-back') || 'pcHubView');
+  });
+});
+
+document.querySelectorAll('[data-jump-settings]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const tab = btn.getAttribute('data-jump-settings');
+    if (!tab) return;
+    document.querySelector(`.settings-nav-item[data-settings-tab="${tab}"]`)?.click();
+  });
+});
+
+// Study hours toggle (persisted locally)
+const STUDY_HOURS_KEY = 'anipathi_study_hours_v1';
+const studyHoursToggle = document.getElementById('studyHoursToggle');
+if (studyHoursToggle) {
+  studyHoursToggle.checked = localStorage.getItem(STUDY_HOURS_KEY) === '1';
+  studyHoursToggle.addEventListener('change', () => {
+    localStorage.setItem(STUDY_HOURS_KEY, studyHoursToggle.checked ? '1' : '0');
+    showToast(studyHoursToggle.checked ? 'Study hours enabled' : 'Study hours turned off');
+  });
+}
+
+// Live Storage Breakdown viewer (Settings -> Storage)
+function formatBytesShort(bytes) {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${bytes} B`;
+}
+
+function renderStoragePanel() {
+  const totalEl = document.getElementById('storageTotalLabel');
+  const barEl = document.getElementById('storageUsedBar');
+  const textEl = document.getElementById('storageTextBytes');
+  const imgEl = document.getElementById('storageImageBytes');
+  if (!totalEl) return;
+
+  let textBytes = 0;
+  let imageBytes = 0;
+  try {
+    (chats || []).forEach((c) => {
+      (c.messages || []).forEach((m) => {
+        textBytes += new Blob([String(m.content || '')]).size;
+        (m.images || []).forEach((img) => {
+          imageBytes += String(img || '').length;
+        });
+      });
+    });
+  } catch {}
+  const totalBytes = textBytes + imageBytes;
+  const maxBytes = 5 * 1024 * 1024;
+  const pct = Math.min(100, Math.max(totalBytes > 0 ? 2 : 0, (totalBytes / maxBytes) * 100));
+  totalEl.textContent = `${formatBytesShort(totalBytes)} of 5.0 MB used`;
+  if (barEl) barEl.style.width = `${pct.toFixed(1)}%`;
+  if (textEl) textEl.textContent = formatBytesShort(textBytes);
+  if (imgEl) imgEl.textContent = formatBytesShort(imageBytes);
+}
+
+document.getElementById('refreshStorageBtn')?.addEventListener('click', () => {
+  renderStoragePanel();
+  showToast('Storage updated');
+});
+document.querySelector('.settings-nav-item[data-settings-tab="storage"]')?.addEventListener('click', renderStoragePanel);
+
+// Archive all chats from History & Data
+document.getElementById('archiveAllChatsBtn')?.addEventListener('click', () => {
+  if (!chats.length) { showToast('No chats to archive'); return; }
+  if (!confirm('Archive all active chats?')) return;
+  chats.forEach((c) => { c.archived = true; });
+  saveJSON(STORAGE_KEYS.chats, chats);
+  renderHistory();
+  if (typeof renderArchivedList === 'function') renderArchivedList();
+  showToast('All chats archived');
+});
 
 const limitReachedModal = document.getElementById('limitReachedModal');
 const limitModalTitle = document.getElementById('limitModalTitle');
@@ -2950,6 +3116,7 @@ function showLimitPopup(kind = 'daily') {
 }
 
 function checkStrictLimitBeforeSend(kind = 'message') {
+  if (isOwnerUser(currentUser)) return false;
   const log = loadUsageLog();
   const today = log[getTodayKey(0)] || { msgs: 0, imgs: 0 };
   if (kind === 'image') {
@@ -3016,6 +3183,23 @@ function recordUsageEvent(kind) {
 }
 
 function renderUsagePanel() {
+  syncOwnerUI();
+  if (isOwnerUser(currentUser)) {
+    ['dailyUsagePct', 'weeklyUsagePct', 'imageUsagePct'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = 'Unlimited';
+    });
+    ['dailyUsageText', 'weeklyUsageText', 'imageUsageText'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = 'Owner account — no cap';
+    });
+    ['dailyUsageBar', 'weeklyUsageBar', 'imageUsageBar'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.style.width = '100%';
+    });
+    renderUsageChart(currentUsageRange);
+    return;
+  }
   const log = loadUsageLog();
   const today = log[getTodayKey(0)] || { msgs: 0, imgs: 0 };
   let weekMsgs = 0;
@@ -3269,6 +3453,7 @@ function attachFirebaseAuthObserver() {
       } else if (launchSiteBtn) {
         launchSiteBtn.textContent = 'Go to Web App →';
       }
+      syncOwnerUI();
     } else if (isSignedInUser(currentUser)) {
       currentUser = null;
       localStorage.removeItem(STORAGE_KEYS.session);

@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Michroma&family=Orbitron:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=56" />
+  <link rel="stylesheet" href="./style.css?v=60" />
 </head>
 <body>
   <!-- Smooth Startup Splash Screen -->
@@ -117,12 +117,14 @@
               <div class="f1-loader-box" aria-hidden="true">
                 <div class="f1-loader-label">Creating image<span class="pencil-canvas-dots"></span></div>
                 <div class="f1-loader-stage">
-                  <svg class="f1-loader-svg" viewBox="0 0 260 140" preserveAspectRatio="none">
-                    <path class="f1-scribble-path" d="M 26 108 C 68 100, 78 62, 118 68 C 158 74, 170 36, 234 26" />
-                  </svg>
-                  <svg class="f1-pencil-mover" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" fill="#fff"/>
-                    <path d="M15 5l4 4"/>
+                  <svg class="f1-loader-svg" viewBox="0 0 260 140" preserveAspectRatio="xMidYMid meet">
+                    <path class="f1-scribble-path" pathLength="100" d="M 26 108 C 68 100, 78 62, 118 68 C 158 74, 170 36, 234 26" />
+                    <g class="f1-tip-mover">
+                      <g transform="translate(-3.9, -42.9) scale(1.95)">
+                        <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" fill="#fff" stroke="#161616" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M15 5l4 4" fill="none" stroke="#161616" stroke-width="1.3" stroke-linecap="round"/>
+                      </g>
+                    </g>
                   </svg>
                 </div>
               </div>
@@ -284,6 +286,18 @@
           <div class="landing-info-card">
             <h3>🗑️ Delete Anytime</h3>
             <p>Remove individual chats, archive old threads, clear saved memories, or wipe your local chat history in one click from <strong>Settings → Data controls</strong>.</p>
+          </div>
+          <div class="landing-info-card">
+            <h3>🛡️ Privacy Center</h3>
+            <p>Explore clear controls for <strong>Personalization &amp; memory</strong>, <strong>Chat privacy</strong>, and <strong>Data use &amp; access</strong> right inside Settings.</p>
+          </div>
+          <div class="landing-info-card">
+            <h3>⏰ Time Management</h3>
+            <p>Turn on <strong>Quiet hours</strong> reminders and <strong>Study hours</strong> mode in <strong>Settings → Safety &amp; wellbeing</strong> for healthier learning.</p>
+          </div>
+          <div class="landing-info-card">
+            <h3>💾 Transparent Storage</h3>
+            <p>Check exactly how much local space your chats and saved images use on your device anytime from <strong>Settings → Storage</strong>.</p>
           </div>
         </div>
       </div>
@@ -878,9 +892,25 @@
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
           <span>Archived chats</span>
         </button>
+        <button type="button" class="settings-nav-item" data-settings-tab="storage">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><circle cx="7.5" cy="7.5" r="0.8"/><circle cx="7.5" cy="16.5" r="0.8"/></svg>
+          <span>Storage</span>
+        </button>
         <button type="button" class="settings-nav-item" data-settings-tab="data">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
           <span>Data controls</span>
+        </button>
+        <button type="button" class="settings-nav-item" data-settings-tab="privacy">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="11" r="2.2"/></svg>
+          <span>Privacy center</span>
+        </button>
+        <button type="button" class="settings-nav-item" data-settings-tab="controls">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+          <span>Controls</span>
+        </button>
+        <button id="ownerNavBtn" type="button" class="settings-nav-item is-hidden" data-settings-tab="owner">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>
+          <span>Owner Console</span>
         </button>
         <button type="button" class="settings-nav-item" data-settings-tab="about">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
@@ -967,7 +997,7 @@
         <div class="settings-row">
           <div>
             <div class="s-row-title">Sign-in provider</div>
-            <div class="s-row-desc">Connected through Firebase Authentication</div>
+            <div class="s-row-desc">Connected through Google or Email</div>
           </div>
           <div class="s-row-control">
             <span id="secProviderValue">Guest</span>
@@ -996,22 +1026,40 @@
       <!-- Safety & Wellbeing Panel -->
       <div class="settings-panel is-hidden" data-panel="safety">
         <h2 class="settings-page-title">Safety &amp; wellbeing</h2>
-        <p class="settings-page-subtitle">Review content safeguards and quiet hours</p>
+        <p class="settings-page-subtitle">Review content safeguards, time management, and family protections</p>
 
         <div class="settings-row">
           <div>
             <div class="s-row-title">Reduce sensitive content</div>
-            <div class="s-row-desc">Add extra safeguards around sensitive topics in Anipathi 1.0</div>
+            <div class="s-row-desc">Add extra safeguards around sensitive topics in Anipathi</div>
           </div>
           <label class="switch"><input id="safeModeToggle" type="checkbox" checked /><span></span></label>
         </div>
 
+        <h3 class="settings-section-heading">Time management</h3>
         <div class="settings-row">
           <div>
-            <div class="s-row-title">Quiet hours reminder</div>
+            <div class="s-row-title">Quiet hours</div>
             <div class="s-row-desc">Show a gentle break reminder after long chat sessions</div>
           </div>
           <label class="switch"><input id="quietHoursToggle" type="checkbox" /><span></span></label>
+        </div>
+
+        <div class="settings-row">
+          <div>
+            <div class="s-row-title">Study hours</div>
+            <div class="s-row-desc">Have Anipathi ask guiding questions and give hints before full answers</div>
+          </div>
+          <label class="switch"><input id="studyHoursToggle" type="checkbox" /><span></span></label>
+        </div>
+
+        <h3 class="settings-section-heading">Parental &amp; family safeguards</h3>
+        <div class="pc-sub-card">
+          <div class="pc-sub-card-head">
+            <strong>Built-in teen protection</strong>
+            <span class="update-log-badge">Active</span>
+          </div>
+          <p>Parents and teens can select <strong>Teen</strong> age protection in <strong>Account</strong>, lock private chats with a PIN, and turn on <strong>Quiet hours</strong> or <strong>Study hours</strong> anytime.</p>
         </div>
       </div>
 
@@ -1186,17 +1234,268 @@
         <div id="archivedList" class="archived-list"></div>
       </div>
 
+      <!-- Storage Panel -->
+      <div class="settings-panel is-hidden" data-panel="storage">
+        <h2 class="settings-page-title">Storage</h2>
+        <p class="settings-page-subtitle">Live local storage used on this device</p>
+
+        <div class="usage-card storage-summary-card">
+          <div class="usage-card-top">
+            <strong id="storageTotalLabel">0 KB of 5.0 MB used</strong>
+            <button id="refreshStorageBtn" type="button" class="mini-ghost-btn">Refresh</button>
+          </div>
+          <div class="usage-bar-track"><div id="storageUsedBar" class="usage-bar-fill usage-bar-fill--copper" style="width:2%"></div></div>
+        </div>
+
+        <div class="pc-list-card storage-list-card">
+          <div class="pc-list-row">
+            <span>Chats &amp; text</span>
+            <strong id="storageTextBytes">0 KB</strong>
+          </div>
+          <div class="pc-list-row">
+            <span>Images</span>
+            <strong id="storageImageBytes">0 KB</strong>
+          </div>
+        </div>
+      </div>
+
       <!-- Data Controls Panel -->
       <div class="settings-panel is-hidden" data-panel="data">
-        <h2 class="settings-page-title">Data controls</h2>
-        <p class="settings-page-subtitle">Manage your conversation history on this device</p>
+        <h2 class="settings-page-title">History and data</h2>
+        <p class="settings-page-subtitle">Manage permissions and conversation history on this device</p>
+
+        <h3 class="settings-section-heading">Apps with access</h3>
+        <div class="pc-sub-card">
+          <div class="pc-sub-card-head">
+            <strong>No external apps have access</strong>
+            <span class="update-log-badge">Safe</span>
+          </div>
+          <p>Anipathi never shares your contact information or chats with outside advertising apps.</p>
+        </div>
+
+        <h3 class="settings-section-heading">Chat history</h3>
+        <div class="pc-list-card">
+          <button type="button" class="pc-list-row" data-jump-settings="archived">
+            <span>View archived chats</span>
+            <span class="pc-chevron" aria-hidden="true">›</span>
+          </button>
+          <button id="archiveAllChatsBtn" type="button" class="pc-list-row">
+            <span>Archive all chats</span>
+            <span class="pc-chevron" aria-hidden="true">›</span>
+          </button>
+          <button id="clearChatsBtn" type="button" class="pc-list-row pc-list-row--danger">
+            <span>Clear chat history</span>
+            <span class="pc-chevron" aria-hidden="true">›</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Privacy Center Panel (Hub + Sub-views, inspired by user reference) -->
+      <div class="settings-panel is-hidden" data-panel="privacy">
+        <div id="pcHubView" class="pc-view">
+          <h2 class="settings-page-title">Privacy center</h2>
+          <p class="settings-page-subtitle">Clear answers about privacy. Simple ways to stay in control.</p>
+
+          <div class="pc-section-label">Explore your options</div>
+          <div class="pc-list-card">
+            <button type="button" class="pc-list-row" data-pc-target="pcPersonalizedView">
+              <span>Personalization &amp; memory</span>
+              <span class="pc-chevron" aria-hidden="true">›</span>
+            </button>
+            <button type="button" class="pc-list-row" data-pc-target="pcChatPrivacyView">
+              <span>Chat privacy</span>
+              <span class="pc-chevron" aria-hidden="true">›</span>
+            </button>
+            <button type="button" class="pc-list-row" data-pc-target="pcDataAccessView">
+              <span>Data use &amp; access</span>
+              <span class="pc-chevron" aria-hidden="true">›</span>
+            </button>
+          </div>
+
+          <h3 class="settings-section-heading pc-heading">Our approach to privacy</h3>
+          <div class="pc-approach-grid">
+            <div class="pc-approach-card">
+              <span class="pc-approach-icon" aria-hidden="true">🔒</span>
+              <strong>We don't sell your data</strong>
+            </div>
+            <div class="pc-approach-card">
+              <span class="pc-approach-icon" aria-hidden="true">🛡️</span>
+              <strong>We secure your information</strong>
+            </div>
+            <div class="pc-approach-card">
+              <span class="pc-approach-icon" aria-hidden="true">⚙️</span>
+              <strong>You control your data</strong>
+            </div>
+          </div>
+
+          <h3 class="settings-section-heading pc-heading">Learn and act</h3>
+          <div class="pc-learn-grid">
+            <article class="pc-learn-card">
+              <div class="pc-learn-art pc-learn-art--1" aria-hidden="true"></div>
+              <strong>How Anipathi protects your privacy</strong>
+              <span>Encrypted connections &amp; zero data selling</span>
+            </article>
+            <article class="pc-learn-card">
+              <div class="pc-learn-art pc-learn-art--2" aria-hidden="true"></div>
+              <strong>Account &amp; chat security guide</strong>
+              <span>PIN-locked chats &amp; guest preview safety</span>
+            </article>
+          </div>
+        </div>
+
+        <!-- Sub-view 1: Personalization & Memory -->
+        <div id="pcPersonalizedView" class="pc-view is-hidden">
+          <button type="button" class="pc-back-btn" data-pc-back="pcHubView">← Privacy center</button>
+          <div class="pc-sub-hero">
+            <div class="pc-sub-icon" aria-hidden="true">✦</div>
+            <h3>Personalization &amp; memory</h3>
+            <p>Customize how Anipathi responds, remembers details, and adapts to you.</p>
+          </div>
+          <div class="pc-list-card">
+            <button type="button" class="pc-list-row pc-list-row--stacked" data-jump-settings="memory">
+              <div>
+                <strong>Memory</strong>
+                <span>Anipathi can remember helpful details between chats when turned on.</span>
+              </div>
+              <span class="pc-chevron" aria-hidden="true">›</span>
+            </button>
+            <button type="button" class="pc-list-row pc-list-row--stacked" data-jump-settings="personalization">
+              <div>
+                <strong>Response style</strong>
+                <span>Control tone, warmth, emoji, and custom instructions anytime.</span>
+              </div>
+              <span class="pc-chevron" aria-hidden="true">›</span>
+            </button>
+            <div class="pc-list-row pc-list-row--stacked">
+              <div>
+                <strong>No ad tracking</strong>
+                <span>Anipathi never sells your chats or builds advertising profiles.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sub-view 2: Chat Privacy -->
+        <div id="pcChatPrivacyView" class="pc-view is-hidden">
+          <button type="button" class="pc-back-btn" data-pc-back="pcHubView">← Privacy center</button>
+          <div class="pc-sub-hero">
+            <div class="pc-sub-icon" aria-hidden="true">💬</div>
+            <h3>Chat privacy</h3>
+            <p>Control how your chats are saved, remembered, and protected.</p>
+          </div>
+          <div class="pc-sub-cards">
+            <div class="pc-sub-card">
+              <div class="pc-sub-card-head">
+                <strong>Guest / Temporary preview</strong>
+                <span class="update-log-badge">30 min</span>
+              </div>
+              <p>Start a conversation without saving chat history or memories to your account.</p>
+            </div>
+            <div class="pc-sub-card">
+              <div class="pc-sub-card-head">
+                <strong>Locked chats</strong>
+                <span class="update-log-badge">PIN</span>
+              </div>
+              <p>Protect private conversations from the chat menu using your own PIN lock.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sub-view 3: Data Use & Access -->
+        <div id="pcDataAccessView" class="pc-view is-hidden">
+          <button type="button" class="pc-back-btn" data-pc-back="pcHubView">← Privacy center</button>
+          <div class="pc-sub-hero">
+            <div class="pc-sub-icon" aria-hidden="true">🔐</div>
+            <h3>Data use &amp; access</h3>
+            <p>Manage how your data is handled and keep your account secure.</p>
+          </div>
+          <div class="pc-list-card">
+            <button type="button" class="pc-list-row pc-list-row--stacked" data-jump-settings="security">
+              <div>
+                <strong>Account security</strong>
+                <span>Manage Email + Password, Sign-In Link, or Google login options.</span>
+              </div>
+              <span class="pc-chevron" aria-hidden="true">›</span>
+            </button>
+            <button type="button" class="pc-list-row pc-list-row--stacked" data-jump-settings="safety">
+              <div>
+                <strong>Safety &amp; wellbeing</strong>
+                <span>Adjust Safe Mode and age protection preferences anytime.</span>
+              </div>
+              <span class="pc-chevron" aria-hidden="true">›</span>
+            </button>
+            <button type="button" class="pc-list-row pc-list-row--stacked" data-jump-settings="data">
+              <div>
+                <strong>Delete your data</strong>
+                <span>Clear all saved conversations on this device in one click.</span>
+              </div>
+              <span class="pc-chevron" aria-hidden="true">›</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls Panel -->
+      <div class="settings-panel is-hidden" data-panel="controls">
+        <h2 class="settings-page-title">Controls</h2>
+        <p class="settings-page-subtitle">Manage everyday features and quick preferences</p>
 
         <div class="settings-row">
           <div>
-            <div class="s-row-title">Clear all chats</div>
-            <div class="s-row-desc">Remove every conversation saved on this device</div>
+            <div class="s-row-title">Smart Prompt Boost</div>
+            <div class="s-row-desc">Automatically enrich short prompts in Pencil 1 Pro</div>
           </div>
-          <button id="clearChatsBtn" type="button" class="danger-pill-btn">Clear all</button>
+          <label class="switch"><input id="ctrlEnhanceToggle" type="checkbox" checked /><span></span></label>
+        </div>
+
+        <div class="settings-row">
+          <div>
+            <div class="s-row-title">Auto web search</div>
+            <div class="s-row-desc">Let Anipathi check live info when your question needs it</div>
+          </div>
+          <label class="switch"><input id="ctrlAutoSearchToggle" type="checkbox" checked /><span></span></label>
+        </div>
+
+        <div class="settings-row">
+          <div>
+            <div class="s-row-title">Reset local demo banner</div>
+            <div class="s-row-desc">Show the Pencil 1 showcase card again on the home screen</div>
+          </div>
+          <button id="ctrlResetBannerBtn" type="button" class="mini-ghost-btn">Reset</button>
+        </div>
+      </div>
+
+      <!-- Owner-Only Console Panel (hidden from non-owners & verified server-side) -->
+      <div class="settings-panel is-hidden" data-panel="owner">
+        <h2 class="settings-page-title">Owner Console <span class="owner-badge">Owner</span></h2>
+        <p class="settings-page-subtitle">Exclusive controls, unlimited usage, and live system stats</p>
+
+        <div class="owner-stats-grid">
+          <div class="owner-stat-card">
+            <span>Chats today</span>
+            <strong id="ownerChatsToday">—</strong>
+          </div>
+          <div class="owner-stat-card">
+            <span>Pencil 1 today</span>
+            <strong id="ownerImagesToday">—</strong>
+          </div>
+          <div class="owner-stat-card">
+            <span>Image backups</span>
+            <strong id="ownerImageBackups">—</strong>
+          </div>
+        </div>
+
+        <div class="settings-row">
+          <div>
+            <div class="s-row-title">Account usage limit</div>
+            <div class="s-row-desc">Your verified owner account bypasses daily, weekly, and image caps</div>
+          </div>
+          <span class="update-log-badge is-current">Unlimited</span>
+        </div>
+
+        <div class="owner-actions-row">
+          <button id="ownerRefreshStatsBtn" type="button" class="mini-ghost-btn">Refresh Stats</button>
+          <button id="ownerTestLimitBtn" type="button" class="mini-ghost-btn">Test Limit Popup</button>
         </div>
       </div>
 
@@ -1522,7 +1821,7 @@
   </dialog>
 
   <script src="./config.js?v=6"></script>
-  <script type="module" src="./firebase-auth.js?v=33"></script>
+  <script type="module" src="./firebase-auth.js?v=34"></script>
   <!-- Pencil 1 Image Creation Modal (Anipathi 2.0 Creation) -->
   <dialog id="imagineModal" class="writing-modal" aria-label="Create image with Pencil 1">
     <div class="writing-card">
@@ -1568,7 +1867,7 @@
     </div>
   </dialog>
 
-  <script src="./app.js?v=49"></script>
+  <script src="./app.js?v=53"></script>
   <script>
     (function () {
       var TARGET_EMAIL = "atechracers@gmail.com";
