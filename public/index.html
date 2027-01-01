@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Michroma&family=Orbitron:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=53" />
+  <link rel="stylesheet" href="./style.css?v=54" />
 </head>
 <body>
   <!-- Smooth Startup Splash Screen -->
@@ -91,11 +91,75 @@
 
     <!-- Animated New Features Showcase (Anipathi 2.2 Creation Pro) -->
     <section id="landingWhatsNew" class="landing-section landing-section--wn">
-      <div class="landing-section-inner">
+      <div class="landing-section-inner wn-inner-wide">
         <div class="wn-head">
           <span class="landing-eyebrow">New in Anipathi 2.2</span>
           <h2 class="landing-section-title">Creation Pro is here.</h2>
           <p class="landing-section-text wn-sub">Faster creativity, smarter prompts, and live previews — built right into your workspace.</p>
+        </div>
+
+        <!-- Full-Motion Real-UI Pencil 1 Demo Box -->
+        <div class="f1-demo-shell" aria-label="Live animated demo of Pencil 1 creating an F1 car">
+          <div class="f1-demo-topbar">
+            <div class="f1-demo-brand">
+              <img src="./anipathi-favicon.png" alt="" class="f1-demo-logo" />
+              <span>Anipathi</span>
+            </div>
+            <span class="f1-demo-badge">Pencil 1 Pro</span>
+          </div>
+
+          <div class="f1-demo-stage">
+            <!-- User Message Bubble -->
+            <div class="f1-user-bubble">Create image: make an F1 car</div>
+
+            <!-- Assistant Pencil 1 Scribble Loader -> Real F1 Car Result -->
+            <div class="f1-assistant-slot">
+              <div class="f1-loader-box" aria-hidden="true">
+                <div class="f1-loader-label">Creating image<span class="pencil-canvas-dots"></span></div>
+                <div class="f1-loader-stage">
+                  <svg class="f1-loader-svg" viewBox="0 0 260 120" preserveAspectRatio="none">
+                    <path class="f1-scribble-path" d="M130 10 C 90 18, 65 26, 80 34 C 110 44, 180 42, 184 56 C 188 70, 72 70, 76 84 C 80 98, 190 94, 178 108" />
+                  </svg>
+                  <svg class="f1-pencil-mover" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" fill="#fff"/>
+                    <path d="M15 5l4 4"/>
+                  </svg>
+                </div>
+              </div>
+
+              <div class="f1-result-card">
+                <div class="f1-result-frame">
+                  <img src="./atech-racers/f1-demo.jpg" alt="Red F1 car created with Pencil 1" class="f1-result-img" />
+                </div>
+                <div class="f1-result-actions">
+                  <span class="f1-result-brand">
+                    <img src="./anipathi-favicon.png" alt="" />
+                    Created with <strong>Pencil 1</strong>
+                  </span>
+                  <span class="f1-result-dl">Download</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Simulated cursor gliding to + then Send -->
+            <svg class="f1-demo-cursor" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path d="M4 3l7.2 17 2.6-6.2L20 11.2 4 3z" fill="#111" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
+            </svg>
+          </div>
+
+          <!-- Real-style Composer Bar -->
+          <div class="f1-demo-composer">
+            <span class="f1-demo-plus" aria-hidden="true">+</span>
+            <span class="f1-demo-chip" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+              Pencil 1
+            </span>
+            <div class="f1-demo-input-wrap">
+              <span class="f1-demo-placeholder">Ask Anipathi</span>
+              <span class="f1-demo-typed">make an F1 car</span>
+            </div>
+            <span class="f1-demo-send" aria-hidden="true">↑</span>
+          </div>
         </div>
 
         <div class="wn-grid">
