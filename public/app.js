@@ -2218,12 +2218,18 @@ function enforceGuestExpiry() {
   guestExpiryTimer = setInterval(check, 15000);
 }
 
+let landingDismissed = false;
 const landingView = document.getElementById('landingView');
 const launchSiteBtn = document.getElementById('launchSiteBtn');
 if (launchSiteBtn && landingView) {
   launchSiteBtn.addEventListener('click', () => {
+    landingDismissed = true;
     landingView.classList.add('is-hidden');
-    authView.classList.remove('is-hidden');
+    if (currentUser && (isSignedInUser(currentUser) || (currentUser.provider === 'guest' && getGuestRemainingMs() > 0))) {
+      enterWorkspace(currentUser, { showSplash: true });
+    } else {
+      authView.classList.remove('is-hidden');
+    }
   });
 }
 
@@ -2991,7 +2997,7 @@ dismissSplashScreen();
 if (API_BASE) { fetch(apiUrl('/api/health')).catch(() => {}); }
 
 if (currentUser && currentUser.provider === 'guest') {
-  enterWorkspace(currentUser);
+  if (landingDismissed) enterWorkspace(currentUser);
 }
 
 function attachFirebaseAuthObserver() {
@@ -2999,7 +3005,10 @@ function attachFirebaseAuthObserver() {
   if (window.AnipathiAuth.completeEmailLinkSignIn) {
     window.AnipathiAuth.completeEmailLinkSignIn()
       .then((profile) => {
-        if (profile) enterWorkspace(profile, { showSplash: true });
+        if (profile) {
+          landingDismissed = true;
+          enterWorkspace(profile, { showSplash: true });
+        }
       })
       .catch((err) => {
         authFeedback.classList.remove('is-success');
@@ -3009,14 +3018,21 @@ function attachFirebaseAuthObserver() {
       });
   }
   window.AnipathiAuth.onAuthChange((fbUser) => {
-    if (fbUser) enterWorkspace(fbUser);
-    else if (isSignedInUser(currentUser)) {
+    if (fbUser) {
+      currentUser = fbUser;
+      saveJSON(STORAGE_KEYS.session, currentUser);
+      if (landingDismissed) {
+        enterWorkspace(fbUser);
+      } else if (launchSiteBtn) {
+        launchSiteBtn.textContent = 'Go to Web App →';
+      }
+    } else if (isSignedInUser(currentUser)) {
       currentUser = null;
       localStorage.removeItem(STORAGE_KEYS.session);
       updateAccountChrome();
       settingsView.classList.add('is-hidden');
       workspaceView.classList.add('is-hidden');
-      authView.classList.remove('is-hidden');
+      if (landingDismissed) authView.classList.remove('is-hidden');
     }
   });
 }

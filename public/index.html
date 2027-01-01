@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Michroma&family=Orbitron:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=38" />
+  <link rel="stylesheet" href="./style.css?v=39" />
 </head>
 <body>
   <!-- Smooth Startup Splash Screen -->
@@ -60,7 +60,11 @@
         <img src="./anipathi-favicon.png" alt="Anipathi" class="landing-brand-logo" />
         <span>ANIPATHI</span>
       </div>
-      <button id="launchSiteBtn" type="button" class="landing-launch-btn">Launch Anipathi →</button>
+      <nav class="landing-nav" aria-label="Primary navigation">
+        <a href="#landingAbout" class="landing-nav-link">About</a>
+        <a href="#landingHelp" class="landing-nav-link">Help</a>
+        <button id="launchSiteBtn" type="button" class="landing-launch-btn">Go to Web App →</button>
+      </nav>
     </header>
 
     <main class="landing-hero">
@@ -80,6 +84,93 @@
       </div>
       <div class="landing-credit">By <span class="atech-blue">Atech</span> <span class="racers-red">Racers</span></div>
     </main>
+
+    <!-- About Section -->
+    <section id="landingAbout" class="landing-section">
+      <div class="landing-section-inner">
+        <span class="landing-eyebrow">About Anipathi</span>
+        <h2 class="landing-section-title">One unified AI built for everyday clarity.</h2>
+        <p class="landing-section-text">Anipathi is created by <strong>Atech Racers</strong> with a simple goal: make powerful intelligence fast, clean, private, and easy for everyone to use — whether you are studying, writing, coding, researching the live web, or creating original visuals with <strong>Pencil 1</strong>.</p>
+        <div class="landing-about-grid">
+          <div class="landing-info-card">
+            <h3>Thoughtful Design</h3>
+            <p>A distraction-free workspace in Pearl, Copper, and Dark modes that feels calm and fast on both phone and desktop.</p>
+          </div>
+          <div class="landing-info-card">
+            <h3>Privacy First</h3>
+            <p>Your conversations stay tied to your account. Guest previews are temporary and automatically expire after 15 minutes.</p>
+          </div>
+          <div class="landing-info-card">
+            <h3>All-in-One Tools</h3>
+            <p>Switch effortlessly between chat, live web search, image analysis, Writing Studio, Code Studio, and Pencil 1 image creation.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Professional Help Center with Articles -->
+    <section id="landingHelp" class="landing-section landing-section--alt">
+      <div class="landing-section-inner">
+        <span class="landing-eyebrow">Help Center</span>
+        <h2 class="landing-section-title">Guides &amp; Support Articles</h2>
+        <p class="landing-section-text">Everything you need to get the best out of Anipathi.</p>
+
+        <div class="help-articles-list">
+          <details class="help-article" open>
+            <summary>Getting started with Anipathi</summary>
+            <div class="help-article-body">
+              <p>Click <strong>Go to Web App →</strong> at the top-right to open Anipathi. Sign in using <strong>Email + Password</strong>, a <strong>passwordless Sign-In Link</strong>, or <strong>Google</strong> to save your chats, preferences, and memories across sessions.</p>
+              <p>If you just want a quick look first, choose <strong>Skip sign in</strong> for a temporary 15-minute guest preview.</p>
+            </div>
+          </details>
+
+          <details class="help-article">
+            <summary>How to create images with Pencil 1</summary>
+            <div class="help-article-body">
+              <p>Open the <strong>+</strong> menu inside the writing box and select <strong>Create image</strong>. A <strong>Pencil 1</strong> chip will appear right inside the input bar — describe what you want clearly (subject, lighting, style) and press Send.</p>
+              <p>For ambiguous words, add context so Pencil 1 creates exactly what you picture. Tap any finished image to zoom in or click <strong>Download</strong> to save it.</p>
+            </div>
+          </details>
+
+          <details class="help-article">
+            <summary>Using Writing Studio and Code Studio</summary>
+            <div class="help-article-body">
+              <p>Open the <strong>+</strong> menu and choose <strong>Writing studio</strong> to rewrite, fix grammar, shorten, expand, summarize, or adjust tone for emails and essays.</p>
+              <p>Choose <strong>Code studio</strong> to write, debug, explain, optimize, or convert code. HTML and SVG code blocks include a built-in <strong>Preview</strong> button and one-click <strong>Download</strong>.</p>
+            </div>
+          </details>
+
+          <details class="help-article">
+            <summary>Automatic live web search &amp; sources</summary>
+            <div class="help-article-body">
+              <p>Anipathi automatically checks the live web for current events, recent numbers, news, and fast-changing topics. Verified source tags appear directly beneath searched replies so you can inspect the original page anytime.</p>
+              <p>You can also turn on <strong>Web search</strong> manually from the <strong>+</strong> menu whenever you want a live lookup.</p>
+            </div>
+          </details>
+
+          <details class="help-article">
+            <summary>Usage limits &amp; percentage tracking</summary>
+            <div class="help-article-body">
+              <p>To keep Anipathi fast and fair for everyone, accounts include daily and weekly usage limits shown cleanly as percentages in <strong>Settings → Usage</strong>. Open the <strong>Analytics</strong> tab to view your daily, weekly, and monthly trend graph.</p>
+              <p>Daily limits reset automatically every day, and weekly limits reset on a rolling 7-day window.</p>
+            </div>
+          </details>
+
+          <details class="help-article">
+            <summary>Privacy, safety, and account controls</summary>
+            <div class="help-article-body">
+              <p>Signed-in users can lock individual chats with a PIN, archive old conversations, control personal memories, or clear chat history anytime in <strong>Settings → Data controls</strong>.</p>
+              <p>Guest sessions never save conversations and automatically end after 15 minutes per device.</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <footer class="landing-footer">
+      <span>Anipathi AI · Intelligence for a better tomorrow</span>
+      <span>By <span class="atech-blue">Atech</span> <span class="racers-red">Racers</span></span>
+    </footer>
   </section>
 
   <!-- Sign up / Log in Screen -->
@@ -1230,6 +1321,6 @@
     </div>
   </dialog>
 
-  <script src="./app.js?v=38"></script>
+  <script src="./app.js?v=39"></script>
 </body>
 </html>
