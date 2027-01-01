@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Michroma&family=Orbitron:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=55" />
+  <link rel="stylesheet" href="./style.css?v=56" />
 </head>
 <body>
   <!-- Smooth Startup Splash Screen -->
@@ -117,10 +117,10 @@
               <div class="f1-loader-box" aria-hidden="true">
                 <div class="f1-loader-label">Creating image<span class="pencil-canvas-dots"></span></div>
                 <div class="f1-loader-stage">
-                  <svg class="f1-loader-svg" viewBox="0 0 260 140" preserveAspectRatio="xMidYMid meet">
-                    <path class="f1-scribble-path" d="M58 24 L196 42 L64 78 L196 96 L108 126" />
+                  <svg class="f1-loader-svg" viewBox="0 0 260 140" preserveAspectRatio="none">
+                    <path class="f1-scribble-path" d="M 26 108 C 68 100, 78 62, 118 68 C 158 74, 170 36, 234 26" />
                   </svg>
-                  <svg class="f1-pencil-mover" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <svg class="f1-pencil-mover" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" fill="#fff"/>
                     <path d="M15 5l4 4"/>
                   </svg>
@@ -1555,7 +1555,20 @@
     </div>
   </dialog>
 
-  <script src="./app.js?v=48"></script>
+  <!-- Strict Usage Limit Reached Modal -->
+  <dialog id="limitReachedModal" class="writing-modal limit-modal" aria-label="Usage limit reached">
+    <div class="writing-card limit-modal-card">
+      <div class="limit-modal-icon" aria-hidden="true">⏳</div>
+      <h3 id="limitModalTitle">Daily limit reached</h3>
+      <p id="limitModalDesc" class="limit-modal-desc">You've used 100% of today's allowance. Your limit resets automatically tomorrow.</p>
+      <div class="limit-modal-actions">
+        <button id="limitViewUsageBtn" type="button" class="pill-btn pill-btn--ghost">View Usage</button>
+        <button id="limitModalOkBtn" type="button" class="wn-cta-btn">Got it</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="./app.js?v=49"></script>
   <script>
     (function () {
       var TARGET_EMAIL = "atechracers@gmail.com";

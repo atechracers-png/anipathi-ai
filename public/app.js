@@ -1749,6 +1749,9 @@ async function generateAssistantReply(chat, { useSearch, searchText, hasImages }
 
     if (!response.ok) {
       const errData = await response.json().catch(() => ({}));
+      if (response.status === 429 || errData?.code === 'LIMIT_REACHED') {
+        showLimitPopup(errData?.limitType || 'daily');
+      }
       throw new Error(errData.error || `Request failed (${response.status})`);
     }
 
@@ -1862,6 +1865,7 @@ function createPencilLoader() {
 
 async function generatePencilImage(promptText, style = 'default', aspect = 'square', enhance = true) {
   if (isGenerating) return;
+  if (checkStrictLimitBeforeSend('image')) return;
   const cleanPrompt = String(promptText || '').trim();
   if (!cleanPrompt) return;
 
@@ -1903,6 +1907,11 @@ async function generatePencilImage(promptText, style = 'default', aspect = 'squa
       });
     }
     const data = await res.json().catch(() => ({}));
+    if (res.status === 429 || data?.code === 'LIMIT_REACHED') {
+      showLimitPopup(data?.limitType || 'image');
+      bubble.textContent = 'You’ve reached 100% of your daily Pencil 1 image limit. It resets automatically tomorrow.';
+      return;
+    }
     const finalImageSrc = data?.image || '';
     if (!res.ok || !finalImageSrc) {
       const detail = Array.isArray(data?.attempts) && data.attempts.length ? ` (${data.attempts[0]})` : '';
@@ -1946,6 +1955,7 @@ async function handleSend(event) {
   if (!text && images.length === 0) return;
 
   if (imagineModeActive && images.length === 0) {
+    if (checkStrictLimitBeforeSend('image')) return;
     const imgPrompt = text;
     const styleToUse = selectedImagineStyle;
     const aspectToUse = selectedImagineAspect;
@@ -1996,6 +2006,7 @@ async function handleSend(event) {
   }
 
   const displayText = text || 'Analyze this image.';
+  if (checkStrictLimitBeforeSend('message')) return;
   let chat = getActiveChat();
   if (!chat) {
     chat = { id: `chat_${Date.now()}`, title: 'New chat', pinned: false, locked: false, archived: false, messages: [] };
@@ -2906,6 +2917,76 @@ const DAILY_MSG_CAP = 50;
 const WEEKLY_MSG_CAP = 350;
 const DAILY_IMG_CAP = 5;
 let currentUsageRange = 'daily';
+
+const limitReachedModal = document.getElementById('limitReachedModal');
+const limitModalTitle = document.getElementById('limitModalTitle');
+const limitModalDesc = document.getElementById('limitModalDesc');
+const limitModalOkBtn = document.getElementById('limitModalOkBtn');
+const limitViewUsageBtn = document.getElementById('limitViewUsageBtn');
+
+function showLimitPopup(kind = 'daily') {
+  if (!limitReachedModal) {
+    showToast('Usage limit reached (100% used)');
+    return;
+  }
+  const copy = {
+    daily: {
+      title: 'Daily limit reached',
+      desc: "You've used 100% of your daily message allowance. Your limit resets automatically tomorrow."
+    },
+    weekly: {
+      title: 'Weekly limit reached',
+      desc: "You've used 100% of your weekly message allowance. It resets automatically on a rolling 7-day window."
+    },
+    image: {
+      title: 'Image limit reached',
+      desc: "You've used 100% of your daily Pencil 1 image allowance. Your image limit resets automatically tomorrow."
+    }
+  };
+  const chosen = copy[kind] || copy.daily;
+  if (limitModalTitle) limitModalTitle.textContent = chosen.title;
+  if (limitModalDesc) limitModalDesc.textContent = chosen.desc;
+  if (!limitReachedModal.open) limitReachedModal.showModal();
+}
+
+function checkStrictLimitBeforeSend(kind = 'message') {
+  const log = loadUsageLog();
+  const today = log[getTodayKey(0)] || { msgs: 0, imgs: 0 };
+  if (kind === 'image') {
+    if ((today.imgs || 0) >= DAILY_IMG_CAP) {
+      showLimitPopup('image');
+      return true;
+    }
+    return false;
+  }
+  if ((today.msgs || 0) >= DAILY_MSG_CAP) {
+    showLimitPopup('daily');
+    return true;
+  }
+  let weekMsgs = 0;
+  for (let i = 0; i < 7; i++) weekMsgs += log[getTodayKey(i)]?.msgs || 0;
+  if (weekMsgs >= WEEKLY_MSG_CAP) {
+    showLimitPopup('weekly');
+    return true;
+  }
+  return false;
+}
+
+if (limitModalOkBtn && limitReachedModal) {
+  limitModalOkBtn.addEventListener('click', () => limitReachedModal.close());
+}
+if (limitViewUsageBtn && limitReachedModal) {
+  limitViewUsageBtn.addEventListener('click', () => {
+    limitReachedModal.close();
+    if (typeof openSettingsPanel === 'function') openSettingsPanel('usage');
+    else document.getElementById('topbarSettingsBtn')?.click();
+  });
+}
+if (limitReachedModal) {
+  limitReachedModal.addEventListener('click', (e) => {
+    if (e.target === limitReachedModal) limitReachedModal.close();
+  });
+}
 
 function getTodayKey(offsetDays = 0) {
   const d = new Date();

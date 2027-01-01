@@ -42,8 +42,10 @@ const CF_IMAGE_MODEL = String(
   process.env.CF_IMAGE_MODEL || "@cf/black-forest-labs/flux-1-schnell"
 ).trim();
 const DAILY_MESSAGE_LIMIT = Math.max(1, Number(process.env.DAILY_MESSAGE_LIMIT || 50));
+const WEEKLY_MESSAGE_LIMIT = Math.max(1, Number(process.env.WEEKLY_MESSAGE_LIMIT || 350));
 const DAILY_IMAGE_LIMIT = Math.max(1, Number(process.env.DAILY_IMAGE_LIMIT || 5));
 const dailyUsageMap = new Map();
+const weeklyUsageMap = new Map();
 const dailyImageUsageMap = new Map();
 
 function checkMapDailyLimit(req, map, limit) {
@@ -64,6 +66,35 @@ function checkMapDailyLimit(req, map, limit) {
     }
   }
   return { allowed: true, used, limit, remaining: Math.max(0, limit - used) };
+}
+
+function getIsoWeekKey() {
+  const d = new Date();
+  const day = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+}
+
+function checkWeeklyLimit(req) {
+  const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "anon")
+    .split(",")[0]
+    .trim();
+  const wk = getIsoWeekKey();
+  const key = `${wk}|${ip}`;
+  const count = weeklyUsageMap.get(key) || 0;
+  if (count >= WEEKLY_MESSAGE_LIMIT) {
+    return { allowed: false, used: count, limit: WEEKLY_MESSAGE_LIMIT, remaining: 0 };
+  }
+  const used = count + 1;
+  weeklyUsageMap.set(key, used);
+  if (weeklyUsageMap.size > 5000) {
+    for (const k of weeklyUsageMap.keys()) {
+      if (!k.startsWith(wk)) weeklyUsageMap.delete(k);
+    }
+  }
+  return { allowed: true, used, limit: WEEKLY_MESSAGE_LIMIT, remaining: Math.max(0, WEEKLY_MESSAGE_LIMIT - used) };
 }
 
 function checkDailyLimit(req) {
@@ -820,7 +851,17 @@ async function handleAnipathiChat(req, res, body) {
     quota = checkDailyLimit(req);
     if (!quota.allowed) {
       return send(res, 429, {
-        error: `You've reached today's ${DAILY_MESSAGE_LIMIT}-message fair-use limit. Please come back tomorrow!`
+        code: "LIMIT_REACHED",
+        limitType: "daily",
+        error: "You've reached 100% of your daily usage limit. Please come back tomorrow."
+      });
+    }
+    const weeklyQuota = checkWeeklyLimit(req);
+    if (!weeklyQuota.allowed) {
+      return send(res, 429, {
+        code: "LIMIT_REACHED",
+        limitType: "weekly",
+        error: "You've reached 100% of your weekly usage limit. Please check back once your limit resets."
       });
     }
   }
@@ -1426,7 +1467,9 @@ async function handle(req, res) {
       const imgQuota = checkDailyImageLimit(req);
       if (!imgQuota.allowed) {
         return send(res, 429, {
-          error: `You've reached today's ${DAILY_IMAGE_LIMIT}-image limit for Pencil 1. Please come back tomorrow!`
+          code: "LIMIT_REACHED",
+          limitType: "image",
+          error: "You've reached 100% of your daily Pencil 1 image limit. Please come back tomorrow."
         });
       }
     }
