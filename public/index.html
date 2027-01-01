@@ -8,7 +8,7 @@
   <meta name="description" content="Anipathi | AI by Atech Racers — Intelligence for a better tomorrow. Chat, analyze images, search the live web, create images, write better, and build code." />
   <meta name="theme-color" content="#F7F5F1" />
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="Anipathi | AI by Atech Racers" />
+  <meta property="og:site_name" content="Anipathi AI" />
   <meta property="og:title" content="Anipathi | AI by Atech Racers" />
   <meta property="og:description" content="Intelligence for a better tomorrow. Chat, analyze images, search the live web, create images, write, and code in one unified AI." />
   <meta property="og:url" content="https://anipathi.web.app/" />
@@ -19,15 +19,15 @@
   {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    "name": "Anipathi | AI by Atech Racers",
-    "alternateName": "Anipathi AI",
+    "name": "Anipathi AI",
+    "alternateName": ["Anipathi", "Anipathi by Atech Racers"],
     "url": "https://anipathi.web.app/"
   }
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Michroma&family=Orbitron:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=40" />
+  <link rel="stylesheet" href="./style.css?v=41" />
 </head>
 <body>
   <!-- Smooth Startup Splash Screen -->
@@ -50,11 +50,6 @@
 
   <!-- Full-Page Landing Intro (rightmost Launch button) -->
   <section id="landingView" class="landing-view" aria-label="Welcome to Anipathi">
-    <div class="auth-dots-layer" aria-hidden="true">
-      <div class="auth-dots-grid auth-dots-grid--primary"></div>
-      <div class="auth-dots-grid auth-dots-grid--secondary"></div>
-    </div>
-
     <header class="landing-topbar">
       <div class="landing-brand">
         <img src="./anipathi-favicon.png" alt="Anipathi" class="landing-brand-logo" />
@@ -68,6 +63,12 @@
     </header>
 
     <main class="landing-hero">
+      <div class="hero-ambient" aria-hidden="true">
+        <div class="hero-orb hero-orb--1"></div>
+        <div class="hero-orb hero-orb--2"></div>
+        <div class="hero-orb hero-orb--3"></div>
+        <div class="hero-dots-fine"></div>
+      </div>
       <img src="./anipathi-favicon.png" alt="Anipathi AI" class="landing-hero-logo" />
       <h1 class="splash-wordmark-text landing-wordmark">ANIPATHI AI</h1>
       <div class="splash-tagline-row landing-tagline">
@@ -1219,76 +1220,8 @@
     </div>
   </dialog>
 
-  <!-- What's New: Anipathi 1.3 Forge Creative Popup -->
-  <dialog id="whatsNewModal" class="whats-new-modal" aria-label="What's new in Anipathi 1.3 Forge">
-    <div class="whats-new-card">
-      <button id="closeWhatsNewBtn" type="button" class="whats-new-close" aria-label="Close">×</button>
-      <div class="whats-new-hero">
-        <div class="whats-new-hero-bg" aria-hidden="true"></div>
-        <div class="wn-float-bars" aria-hidden="true">
-          <span class="wn-float-bar wn-float-bar--1">⟨/⟩ Code Studio</span>
-          <span class="wn-float-bar wn-float-bar--2">▶ Live Preview</span>
-          <span class="wn-float-bar wn-float-bar--3">⚡ DeepSeek V4.1</span>
-        </div>
-        <div class="whats-new-hero-logo">
-          <img src="./anipathi-logo.png" alt="Anipathi logo" />
-        </div>
-        <span class="whats-new-pill">✦ NEW UPDATE</span>
-        <h2 class="whats-new-title">Anipathi 1.3 <span>Forge</span></h2>
-        <p class="whats-new-subtitle">Code Studio, live HTML preview &amp; one-click downloads — built in one model.</p>
-      </div>
-
-      <div class="whats-new-grid">
-        <div class="wn-feature wn-anim-1">
-          <div class="wn-art" aria-hidden="true">
-            <svg viewBox="0 0 64 48" fill="none">
-              <rect x="8" y="8" width="48" height="32" rx="8" fill="currentColor" opacity="0.12"/>
-              <path d="M24 18l-7 6 7 6M40 18l7 6-7 6M34 15l-4 18" stroke="#B8734F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </div>
-          <h3>Code Studio</h3>
-          <p>Write, debug, explain, optimize, or convert code directly from the <strong>+</strong> menu.</p>
-        </div>
-
-        <div class="wn-feature wn-anim-2">
-          <div class="wn-art" aria-hidden="true">
-            <svg viewBox="0 0 64 48" fill="none">
-              <rect x="8" y="8" width="48" height="32" rx="8" fill="currentColor" opacity="0.12"/>
-              <polygon points="27,17 41,24 27,31" fill="#B8734F"/>
-            </svg>
-          </div>
-          <h3>Live Preview</h3>
-          <p>Run HTML &amp; SVG code right inside Anipathi and download any code file in one click.</p>
-        </div>
-
-        <div class="wn-feature wn-anim-3">
-          <div class="wn-art" aria-hidden="true">
-            <svg viewBox="0 0 64 48" fill="none">
-              <circle cx="32" cy="24" r="14" stroke="currentColor" stroke-width="2.4" fill="currentColor" opacity="0.12"/>
-              <path d="M25 24l5 5 10-11" stroke="#B8734F" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </div>
-          <h3>All of Lens &amp; Quill</h3>
-          <p>Writing Studio, image analysis, and automatic live web search all stay right here.</p>
-        </div>
-      </div>
-
-      <div class="whats-new-roadmap">
-        <span class="wn-roadmap-label">Coming next</span>
-        <div class="wn-roadmap-items">
-          <span class="wn-roadmap-chip"><strong>2.0</strong> Penicil1 · Image Generation</span>
-        </div>
-      </div>
-
-      <div class="whats-new-footer">
-        <span class="wn-credit">By <strong class="atech-blue">Atech</strong> <strong class="racers-red">Racers</strong></span>
-        <button id="tryWhatsNewBtn" type="button" class="wn-cta-btn">Explore Anipathi 1.3</button>
-      </div>
-    </div>
-  </dialog>
-
   <script src="./config.js?v=6"></script>
-  <script type="module" src="./firebase-auth.js?v=6"></script>
+  <script type="module" src="./firebase-auth.js?v=33"></script>
   <!-- Pencil 1 Image Creation Modal (Anipathi 2.0 Creation) -->
   <dialog id="imagineModal" class="writing-modal" aria-label="Create image with Pencil 1">
     <div class="writing-card">
@@ -1321,6 +1254,6 @@
     </div>
   </dialog>
 
-  <script src="./app.js?v=39"></script>
+  <script src="./app.js?v=41"></script>
 </body>
 </html>

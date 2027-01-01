@@ -3500,6 +3500,7 @@ body.font-large .composer-input { font-size: 1.06rem; }
   position: relative;
   z-index: 2;
   flex: 1;
+  min-height: calc(100vh - 64px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -3507,6 +3508,80 @@ body.font-large .composer-input { font-size: 1.06rem; }
   text-align: center;
   padding: 20px 24px 64px;
   gap: 14px;
+  overflow: hidden;
+}
+
+.landing-hero > *:not(.hero-ambient) {
+  position: relative;
+  z-index: 2;
+}
+
+/* Smooth modern ambient background (contained strictly inside hero — zero footer overflow!) */
+.hero-ambient {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hero-dots-fine {
+  position: absolute;
+  inset: -12%;
+  background-image: radial-gradient(rgba(37, 37, 37, 0.16) 1.4px, transparent 1.5px);
+  background-size: 30px 30px;
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 50%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 50%, #000 35%, transparent 100%);
+  animation: hero-dots-drift 22s ease-in-out infinite alternate;
+}
+
+@keyframes hero-dots-drift {
+  0% { transform: translate3d(-12px, -8px, 0) scale(1); }
+  100% { transform: translate3d(14px, 10px, 0) scale(1.04); }
+}
+
+.hero-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(72px);
+  opacity: 0.42;
+}
+
+.hero-orb--1 {
+  width: 340px;
+  height: 340px;
+  top: -80px;
+  left: -60px;
+  background: radial-gradient(circle, rgba(184, 115, 79, 0.65), transparent 70%);
+  animation: hero-orb-a 16s ease-in-out infinite alternate;
+}
+
+.hero-orb--2 {
+  width: 380px;
+  height: 380px;
+  bottom: -110px;
+  right: -70px;
+  background: radial-gradient(circle, rgba(206, 132, 92, 0.55), transparent 70%);
+  animation: hero-orb-b 19s ease-in-out infinite alternate;
+}
+
+.hero-orb--3 {
+  width: 260px;
+  height: 260px;
+  top: 40%;
+  left: 55%;
+  background: radial-gradient(circle, rgba(37, 37, 37, 0.16), transparent 70%);
+  animation: hero-orb-a 24s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes hero-orb-a {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(60px, 40px, 0) scale(1.12); }
+}
+
+@keyframes hero-orb-b {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(-55px, -35px, 0) scale(1.08); }
 }
 
 .landing-hero-logo {
