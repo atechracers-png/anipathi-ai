@@ -675,6 +675,17 @@ function updateAccountChrome() {
   if (plusSettingsBtn) plusSettingsBtn.classList.toggle('is-hidden', !signedIn);
   if (plusSettingsDivider) plusSettingsDivider.classList.toggle('is-hidden', !signedIn);
 
+  // Lock Create image (Pencil 1) in grey when NOT signed in
+  if (menuImagineBtn) {
+    menuImagineBtn.classList.toggle('is-locked', !signedIn);
+    menuImagineBtn.setAttribute('aria-disabled', String(!signedIn));
+    const sub = menuImagineBtn.querySelector('span');
+    if (sub) sub.textContent = signedIn ? 'Draw anything with Pencil 1' : '🔒 Sign in required';
+  }
+  if (tryPencilBtn) {
+    tryPencilBtn.textContent = signedIn ? 'Try' : 'Sign in to try';
+  }
+
   const display = getDisplayName();
   const sub = signedIn ? (currentUser.email || '') : 'Not signed in';
 
@@ -776,6 +787,7 @@ function enterWorkspace(user, options = {}) {
   const nowSignedIn = isSignedInUser(user);
   currentUser = user;
   saveJSON(STORAGE_KEYS.session, currentUser);
+  if (nowSignedIn) saveLastAccount(currentUser);
 
   if (options.showSplash) {
     playSplashScreen(3500);
@@ -810,6 +822,7 @@ async function logOut() {
   if (activeAbortController) activeAbortController.abort();
   closeAllMenus();
   const wasFirebase = isSignedInUser(currentUser);
+  if (wasFirebase) saveLastAccount(currentUser);
   currentUser = null;
   chats = [];
   activeChatId = null;
@@ -818,6 +831,7 @@ async function logOut() {
   authFeedback.classList.remove('is-success');
   authFeedback.textContent = '';
   updateAccountChrome();
+  renderLastAccountCard();
   settingsView.classList.add('is-hidden');
   workspaceView.classList.add('is-hidden');
   authView.classList.remove('is-hidden');
@@ -848,6 +862,12 @@ function setAuthTab(mode) {
   tabSignup.setAttribute('aria-selected', String(isSignup));
   tabLogin.classList.toggle('is-active', !isSignup);
   tabLogin.setAttribute('aria-selected', String(!isSignup));
+  if (authPassword) {
+    authPassword.placeholder = isSignup
+      ? 'Create account password (min. 6 characters)'
+      : 'Account password';
+    authPassword.setAttribute('autocomplete', isSignup ? 'new-password' : 'current-password');
+  }
 }
 
 function createNewChat() {
@@ -2189,7 +2209,7 @@ if (emailLinkBtn) {
   });
 }
 const GUEST_START_KEY = 'anipathi_guest_start_ts';
-const GUEST_LIMIT_MS = 15 * 60 * 1000;
+const GUEST_LIMIT_MS = 30 * 60 * 1000;
 let guestExpiryTimer = null;
 
 function getGuestRemainingMs() {
@@ -2207,7 +2227,7 @@ function enforceGuestExpiry() {
       if (guestExpiryTimer) { clearInterval(guestExpiryTimer); guestExpiryTimer = null; }
       logOut();
       authFeedback.classList.remove('is-success');
-      authFeedback.textContent = 'Your 15-minute guest preview has ended. Sign in to keep chatting with Anipathi.';
+      authFeedback.textContent = 'Your 30-minute guest preview has ended. Sign in to keep chatting with Anipathi.';
       if (skipAuthBtn) {
         skipAuthBtn.textContent = 'Guest ended — Sign in';
         skipAuthBtn.disabled = true;
@@ -2241,7 +2261,7 @@ if (skipAuthBtn) {
   skipAuthBtn.addEventListener('click', () => {
     if (localStorage.getItem(GUEST_START_KEY) && getGuestRemainingMs() <= 0) {
       authFeedback.classList.remove('is-success');
-      authFeedback.textContent = 'Your 15-minute guest preview has ended on this device. Please sign in to continue.';
+      authFeedback.textContent = 'Your 30-minute guest preview has ended on this device. Please sign in to continue.';
       return;
     }
     if (!localStorage.getItem(GUEST_START_KEY)) {
@@ -2704,8 +2724,64 @@ function setImagineMode(active) {
   if (imagineModeActive) promptInput.focus();
 }
 
+const LAST_ACCOUNT_KEY = 'anipathi_last_account_v1';
+const lastAccountCard = document.getElementById('lastAccountCard');
+const continueLastAccountBtn = document.getElementById('continueLastAccountBtn');
+const lastAccountAvatar = document.getElementById('lastAccountAvatar');
+const lastAccountName = document.getElementById('lastAccountName');
+const lastAccountEmail = document.getElementById('lastAccountEmail');
+const forgetLastAccountBtn = document.getElementById('forgetLastAccountBtn');
+
+function saveLastAccount(user) {
+  if (!isSignedInUser(user)) return;
+  saveJSON(LAST_ACCOUNT_KEY, {
+    name: user.name || user.email || 'Account',
+    email: user.email || '',
+    photoURL: user.photoURL || '',
+    provider: user.provider || 'firebase'
+  });
+}
+
+function renderLastAccountCard() {
+  if (!lastAccountCard) return;
+  const last = loadJSON(LAST_ACCOUNT_KEY, null);
+  if (!last || (!last.email && !last.name)) {
+    lastAccountCard.classList.add('is-hidden');
+    return;
+  }
+  lastAccountCard.classList.remove('is-hidden');
+  if (lastAccountName) lastAccountName.textContent = `Continue as ${last.name || last.email}`;
+  if (lastAccountEmail) lastAccountEmail.textContent = last.email || (last.provider === 'google' ? 'Google' : 'Email');
+  if (lastAccountAvatar) renderAvatarInto(lastAccountAvatar, last, last.name || last.email || 'A');
+}
+
+if (continueLastAccountBtn) {
+  continueLastAccountBtn.addEventListener('click', async () => {
+    const last = loadJSON(LAST_ACCOUNT_KEY, null);
+    if (!last) return;
+    if (last.provider === 'google') {
+      googleSignInBtn.click();
+    } else {
+      setAuthTab('login');
+      if (authEmail && last.email) authEmail.value = last.email;
+      authPassword?.focus();
+      showToast('Enter your account password or click Send Sign-In Link');
+    }
+  });
+}
+if (forgetLastAccountBtn) {
+  forgetLastAccountBtn.addEventListener('click', () => {
+    localStorage.removeItem(LAST_ACCOUNT_KEY);
+    renderLastAccountCard();
+  });
+}
+
 function openImagineInline() {
   closeAllMenus();
+  if (!isSignedInUser(currentUser)) {
+    showToast('Sign in to use Pencil 1 image creation');
+    return;
+  }
   setImagineMode(true);
 }
 
@@ -2992,6 +3068,7 @@ function syncMobileSidebarDefault() {
 applyAppearance();
 initVoiceInput();
 syncMobileSidebarDefault();
+renderLastAccountCard();
 dismissSplashScreen();
 // Gently wake up the Render backend in the background as soon as the app opens
 if (API_BASE) { fetch(apiUrl('/api/health')).catch(() => {}); }

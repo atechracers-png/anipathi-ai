@@ -3280,6 +3280,89 @@ body.font-large .composer-input { font-size: 1.06rem; }
   white-space: nowrap;
 }
 
+/* ---------- Locked menu item (greyed out for Guests) ---------- */
+.menu-item.is-locked {
+  opacity: 0.48;
+  filter: grayscale(1);
+  cursor: not-allowed;
+}
+
+.menu-item.is-locked:hover {
+  background: transparent;
+}
+
+/* ---------- Continue with Previous Account card ---------- */
+.last-account-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 6px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  background: var(--pearl, #F7F5F1);
+  border: 1px solid var(--border, #DFD8CE);
+}
+
+.last-account-btn {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--charcoal, #252525);
+}
+
+.last-account-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.last-account-meta strong {
+  font-size: 0.86rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.last-account-meta span {
+  font-size: 0.74rem;
+  color: var(--charcoal-soft, #5A5752);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.last-account-arrow {
+  font-size: 1rem;
+  color: var(--copper, #B8734F);
+  font-weight: 700;
+}
+
+.last-account-forget {
+  border: none;
+  background: transparent;
+  color: var(--charcoal-soft, #5A5752);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.last-account-forget:hover {
+  background: rgba(0, 0, 0, 0.08);
+}
+
 /* ---------------- FULL-PAGE LANDING VIEW ---------------- */
 .landing-view {
   position: relative;
