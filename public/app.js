@@ -2291,6 +2291,12 @@ if (launchSiteBtn && landingView) {
   });
 }
 
+document.getElementById('backToHomeFromAuthBtn')?.addEventListener('click', () => {
+  landingDismissed = false;
+  authView.classList.add('is-hidden');
+  if (landingView) landingView.classList.remove('is-hidden');
+});
+
 if (skipAuthBtn) {
   if (getGuestRemainingMs() <= 0 && localStorage.getItem(GUEST_START_KEY)) {
     skipAuthBtn.textContent = 'Guest ended — Sign in';

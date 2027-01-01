@@ -4635,6 +4635,163 @@ body.font-large .composer-input { font-size: 1.06rem; }
   .wn-grid { grid-template-columns: 1fr; }
 }
 
+/* ---------- Desktop & Mobile Coming Soon Section ---------- */
+.landing-section--apps {
+  background: var(--pearl, #F7F5F1);
+  padding: 52px 24px;
+}
+
+.apps-soon-wrap {
+  text-align: center;
+}
+
+.apps-soon-sub {
+  margin: 0 auto 24px;
+}
+
+.apps-soon-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.apps-soon-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: var(--surface, #FFFDF9);
+  border: 1px solid var(--border, #DFD8CE);
+  text-align: left;
+}
+
+.apps-soon-icon {
+  font-size: 1.55rem;
+  line-height: 1;
+}
+
+.apps-soon-card > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.apps-soon-card strong {
+  font-size: 0.96rem;
+  color: var(--black, #111);
+}
+
+.apps-soon-card span {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--copper-dark, #9A5C3C);
+}
+
+@media (max-width: 720px) {
+  .apps-soon-grid { grid-template-columns: 1fr; }
+}
+
+/* ---------- Auth Page: Back to Home + Matching ANIPATHI AI Wordmark ---------- */
+.back-home-btn {
+  position: fixed;
+  top: 22px;
+  left: 24px;
+  z-index: 20;
+  border: 1px solid var(--border, #DFD8CE);
+  background: rgba(255, 253, 249, 0.9);
+  backdrop-filter: blur(8px);
+  color: var(--charcoal, #252525);
+  font-size: 0.84rem;
+  font-weight: 700;
+  padding: 8px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.back-home-btn:hover {
+  border-color: var(--copper, #B8734F);
+  color: var(--copper-dark, #9A5C3C);
+}
+
+.auth-brand-match {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+
+.auth-brand-logo {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+
+.auth-wordmark-text {
+  font-size: clamp(1.35rem, 3.6vw, 1.8rem);
+  letter-spacing: 0.13em;
+}
+
+.auth-tagline-row {
+  max-width: 340px;
+  margin-top: 2px;
+}
+
+.auth-tagline-row .splash-tagline-text {
+  font-size: 0.5rem;
+  letter-spacing: 0.14em;
+}
+
+/* ---------- Clickable Privacy Center Cards & Articles ---------- */
+button.pc-approach-card {
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+button.pc-approach-card:hover {
+  border-color: var(--copper, #B8734F);
+  transform: translateY(-1px);
+}
+
+.pc-learn-btn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  font-family: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.pc-learn-btn:hover {
+  transform: translateY(-2px);
+}
+
+.pc-article-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--black, #111);
+  margin-bottom: 12px;
+}
+
+.pc-article-p {
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: var(--charcoal-soft, #5A5752);
+  margin-bottom: 10px;
+}
+
+.pc-article-p:last-child {
+  margin-bottom: 0;
+}
+
 /* ---------- Privacy Center Hub & Sub-views ---------- */
 .pc-section-label {
   font-size: 0.78rem;

@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Michroma&family=Orbitron:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=61" />
+  <link rel="stylesheet" href="./style.css?v=62" />
 </head>
 <body>
   <!-- Smooth Startup Splash Screen -->
@@ -362,6 +362,31 @@
       </div>
     </section>
 
+    <!-- Coming Soon: Desktop & Mobile Apps -->
+    <section id="landingApps" class="landing-section landing-section--apps">
+      <div class="landing-section-inner apps-soon-wrap">
+        <span class="landing-eyebrow">Coming Soon</span>
+        <h2 class="landing-section-title">Desktop &amp; Mobile Application</h2>
+        <p class="landing-section-text apps-soon-sub">We're bringing Anipathi AI natively to your desk and pocket — with offline tools, faster launches, biometric lock, and instant sync.</p>
+        <div class="apps-soon-grid">
+          <div class="apps-soon-card">
+            <span class="apps-soon-icon" aria-hidden="true">💻</span>
+            <div>
+              <strong>Desktop App</strong>
+              <span>Windows &amp; macOS · Coming Soon</span>
+            </div>
+          </div>
+          <div class="apps-soon-card">
+            <span class="apps-soon-icon" aria-hidden="true">📱</span>
+            <div>
+              <strong>Mobile App</strong>
+              <span>Android &amp; iOS · Coming Soon</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Contact Us Section -->
     <section id="landingContact" class="landing-section landing-section--contact">
       <div class="landing-section-inner">
@@ -446,12 +471,18 @@
       <div class="auth-dots-grid auth-dots-grid--secondary"></div>
     </div>
 
+    <button id="backToHomeFromAuthBtn" type="button" class="back-home-btn">← Home</button>
     <button id="skipAuthBtn" type="button" class="skip-signin-btn">Skip sign in</button>
 
     <main class="auth-card">
-      <div class="brand-lockup">
-        <h1 class="brand-title"><span>ANI</span><span class="copper-text">PATHI</span></h1>
-        <p class="brand-subtitle">Intelligence for a better tomorrow</p>
+      <div class="brand-lockup auth-brand-match">
+        <img src="./anipathi-favicon.png" alt="Anipathi AI" class="auth-brand-logo" />
+        <h1 class="splash-wordmark-text auth-wordmark-text">ANIPATHI AI</h1>
+        <div class="splash-tagline-row auth-tagline-row">
+          <span class="splash-tagline-line"></span>
+          <span class="splash-tagline-text">INTELLIGENCE FOR A BETTER TOMORROW</span>
+          <span class="splash-tagline-line"></span>
+        </div>
       </div>
 
       <div id="lastAccountCard" class="last-account-card is-hidden">
@@ -1339,32 +1370,56 @@
 
           <h3 class="settings-section-heading pc-heading">Our approach to privacy</h3>
           <div class="pc-approach-grid">
-            <div class="pc-approach-card">
+            <button type="button" class="pc-approach-card" data-pc-target="pcPersonalizedView">
               <span class="pc-approach-icon" aria-hidden="true">🔒</span>
               <strong>We don't sell your data</strong>
-            </div>
-            <div class="pc-approach-card">
+            </button>
+            <button type="button" class="pc-approach-card" data-pc-target="pcChatPrivacyView">
               <span class="pc-approach-icon" aria-hidden="true">🛡️</span>
               <strong>We secure your information</strong>
-            </div>
-            <div class="pc-approach-card">
+            </button>
+            <button type="button" class="pc-approach-card" data-pc-target="pcDataAccessView">
               <span class="pc-approach-icon" aria-hidden="true">⚙️</span>
               <strong>You control your data</strong>
-            </div>
+            </button>
           </div>
 
           <h3 class="settings-section-heading pc-heading">Learn and act</h3>
           <div class="pc-learn-grid">
-            <article class="pc-learn-card">
+            <button type="button" class="pc-learn-card pc-learn-btn" data-pc-target="pcArticlePrivacyView">
               <div class="pc-learn-art pc-learn-art--1" aria-hidden="true"></div>
               <strong>How Anipathi protects your privacy</strong>
-              <span>Encrypted connections &amp; zero data selling</span>
-            </article>
-            <article class="pc-learn-card">
+              <span>Encrypted connections &amp; zero data selling →</span>
+            </button>
+            <button type="button" class="pc-learn-card pc-learn-btn" data-pc-target="pcArticleSecurityView">
               <div class="pc-learn-art pc-learn-art--2" aria-hidden="true"></div>
               <strong>Account &amp; chat security guide</strong>
-              <span>PIN-locked chats &amp; guest preview safety</span>
-            </article>
+              <span>PIN-locked chats &amp; guest preview safety →</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Article 1: How Anipathi protects your privacy -->
+        <div id="pcArticlePrivacyView" class="pc-view is-hidden">
+          <button type="button" class="pc-back-btn" data-pc-back="pcHubView">← Privacy center</button>
+          <div class="pc-sub-card">
+            <h3 class="pc-article-title">How Anipathi protects your privacy</h3>
+            <p class="pc-article-p"><strong>Encrypted in transit:</strong> Every message and upload travels over encrypted HTTPS connections between your browser and Anipathi servers.</p>
+            <p class="pc-article-p"><strong>No data selling:</strong> Atech Racers never sells your email address, conversations, or preferences to advertisers or third-party data brokers.</p>
+            <p class="pc-article-p"><strong>Zero unnecessary permissions:</strong> We never access your location, contacts, or camera in the background. Uploads are only read when you choose to share them.</p>
+            <p class="pc-article-p"><strong>Full user control:</strong> You can turn off saved memories, pause live web search with <strong>Lockdown mode</strong>, archive threads, or wipe your local chat history anytime.</p>
+          </div>
+        </div>
+
+        <!-- Article 2: Account & chat security guide -->
+        <div id="pcArticleSecurityView" class="pc-view is-hidden">
+          <button type="button" class="pc-back-btn" data-pc-back="pcHubView">← Privacy center</button>
+          <div class="pc-sub-card">
+            <h3 class="pc-article-title">Account &amp; chat security guide</h3>
+            <p class="pc-article-p"><strong>PIN-locked chats:</strong> Open any chat's menu and choose <strong>Lock</strong> to guard sensitive conversations with your personal Account PIN.</p>
+            <p class="pc-article-p"><strong>Lockdown mode:</strong> Turn on <strong>Lockdown mode</strong> in <em>Security and login</em> to disable live web lookups during private or sensitive sessions.</p>
+            <p class="pc-article-p"><strong>30-minute guest preview:</strong> Guest sessions never save chats or memories to your device and automatically expire after 30 minutes.</p>
+            <p class="pc-article-p"><strong>Safe sign-in options:</strong> Choose between Email + Password, a one-time Sign-In Link, or Google sign-in — and never share your password with anyone.</p>
           </div>
         </div>
 
@@ -1892,7 +1947,7 @@
     </div>
   </dialog>
 
-  <script src="./app.js?v=54"></script>
+  <script src="./app.js?v=55"></script>
   <script>
     (function () {
       var TARGET_EMAIL = "atechracers@gmail.com";
