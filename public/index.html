@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Michroma&family=Orbitron:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=47" />
+  <link rel="stylesheet" href="./style.css?v=49" />
 </head>
 <body>
   <!-- Smooth Startup Splash Screen -->
@@ -209,20 +209,71 @@
     <!-- Contact Us Section -->
     <section id="landingContact" class="landing-section landing-section--contact">
       <div class="landing-section-inner">
-        <span class="landing-eyebrow">Contact Us</span>
-        <h2 class="landing-section-title">Get in touch with Atech Racers.</h2>
-        <p class="landing-section-text">Have a question, idea, bug report, or collaboration request? We would love to hear from you.</p>
-        <div class="landing-contact-grid">
-          <div class="landing-info-card landing-contact-card">
-            <h3>🛠️ Bug Reports &amp; Feature Requests</h3>
-            <p>Found something that needs fixing or have an idea for the next Anipathi update? Open an issue directly with our team on GitHub.</p>
-            <a href="https://github.com/atechracers-png/anipathi-ai/issues" target="_blank" rel="noopener noreferrer" class="landing-contact-btn">Open an Issue →</a>
+        <div class="landing-contact-header">
+          <span class="landing-eyebrow">Contact Us</span>
+          <h2 class="landing-section-title">Get in touch with Atech Racers.</h2>
+          <p class="landing-section-text landing-contact-sub">Have a question, idea, bug report, or collaboration request? Send us a message directly — it goes straight to our team inbox.</p>
+        </div>
+
+        <div class="landing-contact-layout">
+          <!-- Left Info Column -->
+          <div class="landing-contact-info">
+            <h3 class="landing-contact-info-title">Let's build something great together.</h3>
+            <p class="landing-contact-info-desc">Whether you're a student, educator, developer, or curious user, we'd love to hear your feedback and ideas for Anipathi.</p>
+
+            <div class="landing-contact-row">
+              <div class="landing-contact-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"></rect><polyline points="22 6 12 13 2 6"></polyline></svg>
+              </div>
+              <div class="landing-contact-meta">
+                <span class="landing-contact-label">Email</span>
+                <div class="landing-contact-value-row">
+                  <a href="mailto:atechracers@gmail.com" class="landing-contact-value">atechracers@gmail.com</a>
+                  <button id="copyContactEmailBtn" type="button" class="landing-copy-pill">Copy</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="landing-contact-row">
+              <div class="landing-contact-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+              </div>
+              <div class="landing-contact-meta">
+                <span class="landing-contact-label">Location</span>
+                <span class="landing-contact-value">Little Flowers International School, Shahdara</span>
+              </div>
+            </div>
           </div>
-          <div class="landing-info-card landing-contact-card">
-            <h3>🌐 Community &amp; Updates</h3>
-            <p>Follow the latest releases, improvements, and announcements from <strong>Atech Racers</strong> — creators of Anipathi AI.</p>
-            <a href="https://github.com/atechracers-png/anipathi-ai" target="_blank" rel="noopener noreferrer" class="landing-contact-btn landing-contact-btn--ghost">View Project →</a>
-          </div>
+
+          <!-- Right Working Form Column -->
+          <form id="landingContactForm" class="landing-contact-form" novalidate>
+            <input type="text" name="_honey" tabindex="-1" autocomplete="off" class="sr-only" />
+            <input type="hidden" name="_template" value="table" />
+
+            <div class="landing-field">
+              <label for="contactName">Your Name</label>
+              <input id="contactName" name="name" type="text" placeholder="Enter your name" required autocomplete="name" />
+            </div>
+
+            <div class="landing-field">
+              <label for="contactEmail">Email Address</label>
+              <input id="contactEmail" name="email" type="email" placeholder="you@example.com" required autocomplete="email" />
+            </div>
+
+            <div class="landing-field">
+              <label for="contactSubject">Subject</label>
+              <input id="contactSubject" name="subject" type="text" placeholder="Feedback, bug report, or question" required />
+            </div>
+
+            <div class="landing-field">
+              <label for="contactMessage">Message</label>
+              <textarea id="contactMessage" name="message" rows="4" placeholder="Write your message here..." required></textarea>
+            </div>
+
+            <p id="contactFormStatus" class="landing-form-status" role="status" aria-live="polite"></p>
+
+            <button id="contactSubmitBtn" type="submit" class="landing-contact-submit">Send Message →</button>
+          </form>
         </div>
       </div>
     </section>
@@ -1327,5 +1378,88 @@
   </dialog>
 
   <script src="./app.js?v=45"></script>
+  <script>
+    (function () {
+      var TARGET_EMAIL = "atechracers@gmail.com";
+
+      var copyBtn = document.getElementById("copyContactEmailBtn");
+      if (copyBtn) {
+        copyBtn.addEventListener("click", function () {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(TARGET_EMAIL).then(function () {
+              copyBtn.textContent = "Copied ✓";
+              setTimeout(function () { copyBtn.textContent = "Copy"; }, 2000);
+            });
+          } else {
+            window.prompt("Copy email address:", TARGET_EMAIL);
+          }
+        });
+      }
+
+      var form = document.getElementById("landingContactForm");
+      var statusEl = document.getElementById("contactFormStatus");
+      var submitBtn = document.getElementById("contactSubmitBtn");
+      if (!form || !statusEl || !submitBtn) return;
+
+      form.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        var name = (form.name.value || "").trim();
+        var email = (form.email.value || "").trim();
+        var subject = (form.subject.value || "").trim();
+        var message = (form.message.value || "").trim();
+
+        if (!name || !email || !subject || !message) {
+          statusEl.textContent = "Please fill in all fields before sending.";
+          statusEl.className = "landing-form-status is-error";
+          return;
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          statusEl.textContent = "Please enter a valid email address.";
+          statusEl.className = "landing-form-status is-error";
+          return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Sending...";
+        statusEl.textContent = "";
+        statusEl.className = "landing-form-status";
+
+        try {
+          var res = await fetch("https://formsubmit.co/ajax/" + TARGET_EMAIL, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Accept": "application/json"
+            },
+            body: JSON.stringify({
+              name: name,
+              email: email,
+              _subject: "[Anipathi Contact] " + subject,
+              message: message,
+              _replyto: email,
+              _template: "table"
+            })
+          });
+          var data = await res.json().catch(function () { return {}; });
+          if (res.ok && (data.success === "true" || data.success === true || res.status === 200)) {
+            statusEl.textContent = "Message sent! We'll reply to " + email + " soon.";
+            statusEl.className = "landing-form-status is-success";
+            form.reset();
+          } else {
+            throw new Error(data.message || "Could not send message right now.");
+          }
+        } catch (err) {
+          var mailHref = "mailto:" + TARGET_EMAIL
+            + "?subject=" + encodeURIComponent("[Anipathi] " + subject)
+            + "&body=" + encodeURIComponent("Name: " + name + "\nEmail: " + email + "\n\n" + message);
+          statusEl.innerHTML = 'Couldn\'t send automatically. <a href="' + mailHref + '">Send via your email app →</a>';
+          statusEl.className = "landing-form-status is-error";
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Send Message →";
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
