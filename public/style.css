@@ -3285,8 +3285,7 @@ body.font-large .composer-input { font-size: 1.06rem; }
   position: relative;
   min-height: 100vh;
   width: 100%;
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow-x: clip;
   background-color: var(--pearl, #F7F5F1);
   display: flex;
   flex-direction: column;
