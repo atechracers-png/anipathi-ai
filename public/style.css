@@ -3837,81 +3837,104 @@ body.font-large .composer-input { font-size: 1.06rem; }
   z-index: 2;
 }
 
-/* Smooth modern ambient background (contained strictly inside hero — zero footer overflow!) */
+/* Upgraded 2026 GPU-smooth Light Mesh Gradient + Subtle Masked Grid (strictly inside hero) */
 .hero-ambient {
   position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
   z-index: 0;
+  background: radial-gradient(ellipse 80% 70% at 50% 42%, #FFFDF9 0%, #F7F5F1 68%, #F2EDE6 100%);
 }
 
 .hero-dots-fine {
   position: absolute;
-  inset: -12%;
-  background-image: radial-gradient(rgba(37, 37, 37, 0.16) 1.4px, transparent 1.5px);
-  background-size: 30px 30px;
-  mask-image: radial-gradient(ellipse 75% 70% at 50% 50%, #000 35%, transparent 100%);
-  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 50%, #000 35%, transparent 100%);
-  animation: hero-dots-drift 22s ease-in-out infinite alternate;
+  inset: -6%;
+  background-image:
+    linear-gradient(to right, rgba(37, 37, 37, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(37, 37, 37, 0.045) 1px, transparent 1px),
+    radial-gradient(rgba(184, 115, 79, 0.22) 1.25px, transparent 1.35px);
+  background-size: 48px 48px, 48px 48px, 24px 24px;
+  mask-image: radial-gradient(ellipse 72% 66% at 50% 48%, #000 32%, transparent 96%);
+  -webkit-mask-image: radial-gradient(ellipse 72% 66% at 50% 48%, #000 32%, transparent 96%);
+  animation: hero-dots-drift 28s ease-in-out infinite alternate;
 }
 
 @keyframes hero-dots-drift {
-  0% { transform: translate3d(-12px, -8px, 0) scale(1); }
-  100% { transform: translate3d(14px, 10px, 0) scale(1.04); }
+  0% { transform: translate3d(-10px, -6px, 0) scale(1); }
+  100% { transform: translate3d(12px, 8px, 0) scale(1.03); }
 }
 
 .hero-orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(44px);
-  opacity: 0.78;
+  filter: blur(78px);
+  opacity: 0.62;
   will-change: transform;
 }
 
 .hero-orb--1 {
-  width: 380px;
-  height: 380px;
-  top: -60px;
-  left: -40px;
-  background: radial-gradient(circle, rgba(224, 134, 82, 0.85), rgba(253, 224, 132, 0.4) 55%, transparent 74%);
-  animation: hero-orb-a 7s ease-in-out infinite alternate;
+  width: 44vw;
+  height: 44vw;
+  max-width: 560px;
+  max-height: 560px;
+  min-width: 280px;
+  min-height: 280px;
+  top: -12%;
+  left: -8%;
+  background: radial-gradient(circle, rgba(224, 134, 82, 0.72), rgba(253, 224, 132, 0.34) 55%, transparent 74%);
+  animation: hero-orb-a 16s ease-in-out infinite alternate;
 }
 
 .hero-orb--2 {
-  width: 420px;
-  height: 420px;
-  bottom: -80px;
-  right: -40px;
-  background: radial-gradient(circle, rgba(184, 115, 79, 0.8), rgba(251, 191, 150, 0.42) 55%, transparent 74%);
-  animation: hero-orb-b 8.5s ease-in-out infinite alternate;
+  width: 42vw;
+  height: 42vw;
+  max-width: 540px;
+  max-height: 540px;
+  min-width: 280px;
+  min-height: 280px;
+  bottom: -14%;
+  right: -6%;
+  background: radial-gradient(circle, rgba(184, 115, 79, 0.68), rgba(251, 191, 150, 0.36) 55%, transparent 74%);
+  animation: hero-orb-b 20s ease-in-out infinite alternate;
 }
 
 .hero-orb--3 {
-  width: 320px;
-  height: 320px;
-  top: 22%;
-  left: 38%;
-  background: radial-gradient(circle, rgba(253, 200, 140, 0.75), rgba(167, 139, 250, 0.28) 58%, transparent 75%);
-  animation: hero-orb-c 6.5s ease-in-out infinite alternate;
+  width: 34vw;
+  height: 34vw;
+  max-width: 440px;
+  max-height: 440px;
+  min-width: 240px;
+  min-height: 240px;
+  top: 24%;
+  left: 34%;
+  background: radial-gradient(circle, rgba(253, 210, 160, 0.55), rgba(147, 197, 253, 0.24) 58%, transparent 76%);
+  animation: hero-orb-c 18s ease-in-out infinite alternate;
 }
 
 @keyframes hero-orb-a {
-  0% { transform: translate3d(0, 0, 0) scale(0.95); }
-  50% { transform: translate3d(220px, 130px, 0) scale(1.15); }
-  100% { transform: translate3d(380px, 40px, 0) scale(1.0); }
+  0% { transform: translate3d(0, 0, 0) scale(0.96); }
+  50% { transform: translate3d(110px, 70px, 0) scale(1.12); }
+  100% { transform: translate3d(45px, 125px, 0) scale(0.98); }
 }
 
 @keyframes hero-orb-b {
   0% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(-240px, -130px, 0) scale(1.16); }
-  100% { transform: translate3d(-380px, -50px, 0) scale(0.96); }
+  50% { transform: translate3d(-120px, -80px, 0) scale(1.1); }
+  100% { transform: translate3d(-55px, -130px, 0) scale(0.95); }
 }
 
 @keyframes hero-orb-c {
-  0% { transform: translate3d(-160px, -60px, 0) scale(0.92); }
-  50% { transform: translate3d(170px, 90px, 0) scale(1.2); }
-  100% { transform: translate3d(-120px, 130px, 0) scale(1.04); }
+  0% { transform: translate3d(-90px, -40px, 0) scale(0.92); }
+  50% { transform: translate3d(110px, 65px, 0) scale(1.16); }
+  100% { transform: translate3d(-45px, 95px, 0) scale(1.02); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-orb,
+  .hero-dots-fine {
+    animation: none !important;
+  }
 }
 
 .landing-section--privacy {
@@ -6504,6 +6527,14 @@ a.landing-contact-value:hover {
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+/* Faded/locked Send & Pencil 1 button states when usage limit is full */
+.send-btn.is-limit-locked,
+.pencil-try-btn.is-limit-locked {
+  opacity: 0.36;
+  filter: grayscale(1);
+  cursor: not-allowed;
 }
 
 .writing-tone-label {

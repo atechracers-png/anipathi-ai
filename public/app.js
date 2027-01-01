@@ -2888,6 +2888,7 @@ function openImagineInline() {
     showToast('Sign in to use Pencil 1 image creation');
     return;
   }
+  if (checkStrictLimitBeforeSend('image')) return;
   setImagineMode(true);
 }
 
@@ -3229,8 +3230,16 @@ function getTodayKey(offsetDays = 0) {
   return d.toISOString().slice(0, 10);
 }
 
+function getAccountUsageKey() {
+  if (isSignedInUser(currentUser)) {
+    const id = String(currentUser.uid || currentUser.email || 'user').trim().toLowerCase();
+    return `${USAGE_KEY}::${id}`;
+  }
+  return `${USAGE_KEY}::guest`;
+}
+
 function loadUsageLog() {
-  const raw = loadJSON(USAGE_KEY, {});
+  const raw = loadJSON(getAccountUsageKey(), {});
   return raw && typeof raw === 'object' ? raw : {};
 }
 
@@ -3238,20 +3247,59 @@ function recordUsageEvent(kind) {
   const log = loadUsageLog();
   const key = getTodayKey(0);
   if (!log[key]) log[key] = { msgs: 0, imgs: 0 };
-  if (kind === 'img') log[key].imgs = (log[key].imgs || 0) + 1;
-  else log[key].msgs = (log[key].msgs || 0) + 1;
+  if (kind === 'img') {
+    // Creating a Pencil 1 image also counts toward message usage
+    log[key].imgs = (log[key].imgs || 0) + 1;
+    log[key].msgs = (log[key].msgs || 0) + 1;
+  } else {
+    log[key].msgs = (log[key].msgs || 0) + 1;
+  }
   // Keep last 120 days
   const keys = Object.keys(log).sort();
   if (keys.length > 120) keys.slice(0, keys.length - 120).forEach((k) => delete log[k]);
-  saveJSON(USAGE_KEY, log);
-  if (kind === 'img' && log[key].imgs >= 3) {
+  saveJSON(getAccountUsageKey(), log);
+  if (kind === 'img' && log[key].imgs >= 3 && !isOwnerUser(currentUser)) {
     const pctLeft = Math.max(0, Math.round(((DAILY_IMG_CAP - log[key].imgs) / DAILY_IMG_CAP) * 100));
     showToast(`Pencil 1: ${pctLeft}% left today`);
+  }
+  syncLimitDisabledUI();
+}
+
+function syncLimitDisabledUI() {
+  const owner = isOwnerUser(currentUser);
+  const log = loadUsageLog();
+  const today = log[getTodayKey(0)] || { msgs: 0, imgs: 0 };
+  let weekMsgs = 0;
+  for (let i = 0; i < 7; i++) weekMsgs += log[getTodayKey(i)]?.msgs || 0;
+
+  const msgLimitFull = !owner && ((today.msgs || 0) >= DAILY_MSG_CAP || weekMsgs >= WEEKLY_MSG_CAP);
+  const imgLimitFull = !owner && (today.imgs || 0) >= DAILY_IMG_CAP;
+  const guestBlocked = !isSignedInUser(currentUser);
+
+  if (sendBtn) {
+    sendBtn.classList.toggle('is-limit-locked', msgLimitFull);
+    sendBtn.setAttribute('aria-disabled', String(msgLimitFull));
+    sendBtn.title = msgLimitFull ? 'Usage limit reached' : 'Send';
+  }
+  if (menuImagineBtn) {
+    const lockImg = guestBlocked || imgLimitFull || msgLimitFull;
+    menuImagineBtn.classList.toggle('is-locked', lockImg);
+    const subSpan = menuImagineBtn.querySelector('.menu-item-body span');
+    if (subSpan) {
+      if (guestBlocked) subSpan.textContent = 'Sign in required';
+      else if (imgLimitFull) subSpan.textContent = 'Daily image limit reached';
+      else if (msgLimitFull) subSpan.textContent = 'Usage limit reached';
+      else subSpan.textContent = 'Draw anything with Pencil 1';
+    }
+  }
+  if (tryPencilBtn) {
+    tryPencilBtn.classList.toggle('is-limit-locked', guestBlocked || imgLimitFull || msgLimitFull);
   }
 }
 
 function renderUsagePanel() {
   syncOwnerUI();
+  syncLimitDisabledUI();
   if (isOwnerUser(currentUser)) {
     ['dailyUsagePct', 'weeklyUsagePct', 'imageUsagePct'].forEach((id) => {
       const el = document.getElementById(id);
@@ -3487,6 +3535,7 @@ applyAppearance();
 initVoiceInput();
 syncMobileSidebarDefault();
 renderLastAccountCard();
+syncLimitDisabledUI();
 dismissSplashScreen();
 // Gently wake up the Render backend in the background as soon as the app opens
 if (API_BASE) { fetch(apiUrl('/api/health')).catch(() => {}); }
@@ -3522,6 +3571,7 @@ function attachFirebaseAuthObserver() {
         launchSiteBtn.textContent = 'Go to Web App →';
       }
       syncOwnerUI();
+  syncLimitDisabledUI();
     } else if (isSignedInUser(currentUser)) {
       currentUser = null;
       localStorage.removeItem(STORAGE_KEYS.session);

@@ -1539,7 +1539,7 @@ async function handle(req, res) {
     });
   }
 
-  // Anipathi 2.0 Creation — Pencil 1 Image Generation (5 images/day per person; Unlimited for verified Owner)
+  // Anipathi 2.0 Creation — Pencil 1 Image Generation (5 images/day per person; also counts toward message limit; Unlimited for verified Owner)
   if (req.method === "POST" && pathname === "/api/imagine") {
     const isOwnerImg = await isVerifiedOwnerRequest(req);
     if (CLOUD_AI_ENDPOINT && !isOwnerImg) {
@@ -1549,6 +1549,23 @@ async function handle(req, res) {
           code: "LIMIT_REACHED",
           limitType: "image",
           error: "You've reached 100% of your daily Pencil 1 image limit. Please come back tomorrow."
+        });
+      }
+      // Count image generation toward daily & weekly message limits too
+      const msgQuota = checkDailyLimit(req);
+      if (!msgQuota.allowed) {
+        return send(res, 429, {
+          code: "LIMIT_REACHED",
+          limitType: "daily",
+          error: "You've reached 100% of your daily usage limit. Please come back tomorrow."
+        });
+      }
+      const wkQuota = checkWeeklyLimit(req);
+      if (!wkQuota.allowed) {
+        return send(res, 429, {
+          code: "LIMIT_REACHED",
+          limitType: "weekly",
+          error: "You've reached 100% of your weekly usage limit. Please check back once your limit resets."
         });
       }
     }
