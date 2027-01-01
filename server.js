@@ -1438,17 +1438,87 @@ async function handle(req, res) {
     const style = String(body.style || "").trim();
     const shouldEnhance = body.enhance !== false;
     const enhanceShortPrompt = (raw) => {
-      const words = raw.split(/\s+/).filter(Boolean);
-      if (!shouldEnhance || (words.length >= 5 && raw.length >= 28)) return raw;
-      const lower = raw.toLowerCase();
-      if (/^(?:lord\s+)?(?:shri\s+)?(?:ram|rama|krishna|shiva|hanuman|ganesh|ganesha|durga|lakshmi|saraswati|buddha|jesus)$/.test(lower)) {
-        return `Respectful, serene devotional illustration of ${raw}, radiant warm golden aura, intricate traditional attire, soft ethereal clouds, balanced centered portrait, cinematic lighting`;
+      const cleaned = raw
+        .replace(/^(?:please\s+)?(?:make|create|draw|generate|paint|render|show(?:\s+me)?)\s+(?:an?\s+|the\s+)?(?:image|picture|photo|illustration|art|portrait|pic)?\s*(?:of\s+)?/i, "")
+        .trim();
+      const subject = cleaned || raw;
+      const lower = subject.toLowerCase();
+
+      // Specific accurate iconography for commonly requested subjects
+      if (/\b(?:lord\s+|shri\s+|sri\s+|bhagwan\s+)?ram(?:a)?\b/.test(lower) && !/\bram(?:en|p|jet)\b/.test(lower)) {
+        return "Respectful serene devotional Indian painting of Lord Rama (Shri Ram): clean-shaven handsome young prince with a calm gentle smile and sky-blue/fair radiant complexion, traditional ornate gold mukut crown (no horns), sandalwood tilak on forehead, wearing yellow-saffron silk pitambar dhoti and angavastram, holding a classic curved wooden bow (Kodanda) with a quiver of arrows, warm golden sunrise aura with peaceful ancient Ayodhya palace silhouette in the background, soft sacred lighting, high detail";
       }
-      return `${raw}, well-composed scene, natural cinematic lighting, rich textures, clean background depth, high detail`;
+      if (/\b(?:lord\s+|shri\s+|sri\s+)?krishna\b/.test(lower)) {
+        return "Respectful serene devotional Indian painting of Lord Krishna: youthful clean-shaven divine figure with serene gentle smile and soft blue complexion, ornate golden crown with a peacock feather, playing a bamboo flute, wearing vibrant yellow silk pitambar dhoti and floral garland, soft glowing Vrindavan garden background, warm golden light, high detail";
+      }
+      if (/\b(?:lord\s+|bhagwan\s+)?(?:shiva|mahadev|bholenath)\b/.test(lower)) {
+        return "Respectful serene devotional painting of Lord Shiva (Mahadev) meditating peacefully on snow-capped Mount Kailash, crescent moon in matted hair, rudraksha beads, serene closed eyes, traditional trishul (trident) and damaru beside him, calm ethereal Himalayan aurora lighting, high detail";
+      }
+      if (/\b(?:lord\s+|shri\s+)?hanuman\b/.test(lower)) {
+        return "Respectful devotional Indian painting of Lord Hanuman, calm devoted powerful expression, ornate golden crown and golden gada (mace), traditional saffron dhoti, radiant warm sunrise clouds behind him, sacred golden lighting, high detail";
+      }
+      if (/\b(?:lord\s+|shri\s+)?(?:ganesh|ganesha|ganpati)\b/.test(lower)) {
+        return "Respectful devotional Indian painting of Lord Ganesha, joyful serene elephant-headed deity wearing ornate golden crown and red-gold silk attire, holding a lotus and modak, warm festive temple glow with marigold flowers, high detail";
+      }
+
+      const words = raw.split(/\s+/).filter(Boolean);
+      if (!shouldEnhance || (words.length >= 8 && raw.length >= 45)) return raw;
+      return `${subject}, accurate real-world appearance, well-composed scene, natural cinematic lighting, rich textures, clean background depth, high detail`;
     };
-    const enhancedPrompt = enhanceShortPrompt(prompt);
+
+    let enhancedPrompt = shouldEnhance ? enhanceShortPrompt(prompt) : prompt;
+
+    // Fast AI visual-knowledge boost for any other short/unrecognized prompt
+    const isCuratedSubject = /Respectful (?:serene )?devotional/i.test(enhancedPrompt);
+    if (shouldEnhance && !isCuratedSubject && CLOUD_AI_ENDPOINT && CLOUD_AI_API_KEY) {
+      const words = prompt.split(/\s+/).filter(Boolean);
+      if (words.length <= 7 || prompt.length < 48) {
+        try {
+          const boostRes = await fetch(resolveEndpointUrl(CLOUD_AI_ENDPOINT), {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${CLOUD_AI_API_KEY}`
+            },
+            body: JSON.stringify({
+              model: "llama-3.3-70b-versatile",
+              max_tokens: 110,
+              temperature: 0.4,
+              messages: [
+                {
+                  role: "system",
+                  content: "Rewrite the user's short image request into one concise, visually accurate English prompt (under 55 words) describing exact real-world or traditional iconography, appearance, clothing, props, setting, and lighting. Reply with ONLY the prompt text — no quotes, no preamble."
+                },
+                { role: "user", content: prompt }
+              ]
+            }),
+            signal: AbortSignal.timeout(3000)
+          });
+          if (boostRes.ok) {
+            const boostData = await boostRes.json();
+            const rewritten = String(boostData?.choices?.[0]?.message?.content || "").trim().replace(/^["']|["']$/g, "");
+            if (rewritten.length >= 12 && rewritten.length <= 420) {
+              enhancedPrompt = rewritten;
+            }
+          }
+        } catch {
+          // Fall back silently to rule-based enhancedPrompt
+        }
+      }
+    }
+
     const fullPrompt = style && style !== "default" ? `${enhancedPrompt}, ${style} style, high quality` : enhancedPrompt;
-    const aspect = String(body.aspect || "square").toLowerCase();
+    let aspect = String(body.aspect || "auto").toLowerCase();
+    if (aspect === "auto") {
+      const lowerP = prompt.toLowerCase();
+      if (/\b(?:wallpaper|landscape|banner|panorama|scenery|horizon|cityscape|mountain range|wide)\b/.test(lowerP)) {
+        aspect = "landscape";
+      } else if (/\b(?:portrait|poster|phone wallpaper|vertical|standing|selfie|full body|tower)\b/.test(lowerP)) {
+        aspect = "portrait";
+      } else {
+        aspect = "square";
+      }
+    }
     const dims =
       aspect === "landscape"
         ? { width: 1024, height: 640 }

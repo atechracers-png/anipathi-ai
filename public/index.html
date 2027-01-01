@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Michroma&family=Orbitron:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=51" />
+  <link rel="stylesheet" href="./style.css?v=53" />
 </head>
 <body>
   <!-- Smooth Startup Splash Screen -->
@@ -183,6 +183,7 @@
               <span>AI &amp; Innovation</span>
               <span>LFIS Shahdara</span>
             </div>
+            <a href="https://atech-racers.web.app" target="_blank" rel="noopener noreferrer" class="landing-team-link">Visit Atech Racers →</a>
           </div>
         </div>
       </div>
@@ -642,7 +643,8 @@
           </div>
           <span class="pencil-pro-sep" aria-hidden="true"></span>
           <div class="pencil-pro-group">
-            <button type="button" class="pencil-pro-pill pencil-pro-aspect is-active" data-p-aspect="square">1:1</button>
+            <button type="button" class="pencil-pro-pill pencil-pro-aspect is-active" data-p-aspect="auto">Auto</button>
+            <button type="button" class="pencil-pro-pill pencil-pro-aspect" data-p-aspect="square">1:1</button>
             <button type="button" class="pencil-pro-pill pencil-pro-aspect" data-p-aspect="landscape">16:9</button>
             <button type="button" class="pencil-pro-pill pencil-pro-aspect" data-p-aspect="portrait">9:16</button>
           </div>
@@ -728,6 +730,11 @@
           </button>
 
           <button id="stopBtn" type="button" class="stop-btn is-hidden" aria-label="Stop generating" title="Stop">■</button>
+          <button id="pencilRatioToggleBtn" type="button" class="pencil-mobile-toggle is-hidden" aria-expanded="false" aria-label="Image style and ratio options">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="8 10 8 8 10 8"/><polyline points="16 14 16 16 14 16"/></svg>
+            <span id="pencilMobileSummary">Auto · Auto</span>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
         </div>
 
         <div id="emptySuggestions" class="empty-suggestions">
@@ -1484,7 +1491,7 @@
     </div>
   </dialog>
 
-  <script src="./app.js?v=46"></script>
+  <script src="./app.js?v=47"></script>
   <script>
     (function () {
       var TARGET_EMAIL = "atechracers@gmail.com";

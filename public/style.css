@@ -3556,6 +3556,27 @@ body.font-large .composer-input { font-size: 1.06rem; }
   color: var(--charcoal, #252525);
 }
 
+.landing-team-link {
+  margin-top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: var(--copper, #B8734F);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 6px 18px rgba(184, 115, 79, 0.24);
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.landing-team-link:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+
 .landing-info-card {
   background: var(--pearl, #F7F5F1);
   border: 1px solid var(--border, #DFD8CE);
@@ -3898,6 +3919,81 @@ body.font-large .composer-input { font-size: 1.06rem; }
 .pencil-pro-enhance {
   border-color: rgba(184, 115, 79, 0.3);
   flex-shrink: 0;
+}
+
+.pencil-mobile-toggle {
+  display: none;
+}
+
+/* Mobile-friendly stacked Pencil 1 composer layout (matching user reference) */
+@media (max-width: 720px) {
+  .composer-pill.is-imagine-mode {
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    grid-template-areas:
+      "chip chip chip chip"
+      "input input input input"
+      "plus spacer mic send"
+      "ratio ratio ratio ratio";
+    align-items: center;
+    gap: 8px 6px;
+    border-radius: 22px;
+    padding: 12px 12px 10px;
+  }
+
+  .composer-pill.is-imagine-mode #imagineInlineChip {
+    grid-area: chip;
+    justify-self: start;
+  }
+
+  .composer-pill.is-imagine-mode #promptInput {
+    grid-area: input;
+    width: 100%;
+    min-height: 44px;
+    padding: 4px 2px;
+    font-size: 1rem;
+  }
+
+  .composer-pill.is-imagine-mode .plus-menu-wrap {
+    grid-area: plus;
+  }
+
+  .composer-pill.is-imagine-mode #searchToggleBtn,
+  .composer-pill.is-imagine-mode #thinkingToggleBtn {
+    display: none;
+  }
+
+  .composer-pill.is-imagine-mode #voiceBtn {
+    grid-area: mic;
+  }
+
+  .composer-pill.is-imagine-mode #sendBtn,
+  .composer-pill.is-imagine-mode #stopBtn {
+    grid-area: send;
+  }
+
+  .composer-pill.is-imagine-mode .pencil-mobile-toggle {
+    grid-area: ratio;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border, rgba(37, 37, 37, 0.14));
+    background: transparent;
+    color: var(--charcoal-soft, #5A5752);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .composer-pill.is-imagine-mode .pencil-mobile-toggle[aria-expanded="true"] {
+    border-color: var(--copper, #B8734F);
+    color: var(--copper-dark, #9A5C3C);
+    background: rgba(184, 115, 79, 0.08);
+  }
 }
 
 /* ---------- Landing Page Animated Feature Showcase (What's New 2.2) ---------- */
