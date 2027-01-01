@@ -6513,3 +6513,197 @@ a.landing-contact-value:hover {
   font-size: 0.82rem;
   font-weight: 600;
 }
+
+/* ---------- Comprehensive Phone Optimization & Glitch Fixes ---------- */
+html,
+body {
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (max-width: 720px) {
+  /* Prevent horizontal overflow & notch clipping */
+  .landing-view,
+  .auth-view,
+  .workspace-view,
+  .settings-view {
+    max-width: 100vw;
+    overflow-x: clip;
+  }
+
+  /* Tighter, zero-overflow Hero wordmark & tagline on 360px+ phones */
+  .landing-wordmark,
+  .splash-wordmark-text {
+    font-size: clamp(1.28rem, 6.2vw, 1.85rem);
+    letter-spacing: 0.09em;
+  }
+
+  .landing-tagline .splash-tagline-text,
+  .splash-tagline-text {
+    font-size: clamp(0.42rem, 2.05vw, 0.56rem);
+    letter-spacing: 0.11em;
+  }
+
+  .landing-tagline {
+    gap: 7px;
+    max-width: 94vw;
+  }
+
+  .landing-desc {
+    font-size: 0.94rem;
+    padding: 0 4px;
+  }
+
+  .landing-pills span {
+    font-size: 0.76rem;
+    padding: 5px 11px;
+  }
+
+  .landing-section {
+    padding: 40px 16px;
+  }
+
+  /* Clean mobile F1 demo card: hide misaligned desktop pointer */
+  .f1-demo-cursor {
+    display: none;
+  }
+
+  .f1-demo-shell {
+    border-radius: 18px;
+  }
+
+  .f1-demo-topbar {
+    padding: 10px 14px;
+  }
+
+  .f1-demo-stage {
+    min-height: 295px;
+    padding: 14px 12px 10px;
+  }
+
+  .f1-demo-composer {
+    margin: 0 10px 12px;
+    padding: 7px 8px 7px 12px;
+  }
+
+  .f1-demo-typed,
+  .f1-demo-placeholder {
+    font-size: 0.82rem;
+  }
+
+  /* Auth screen: breathable spacing around ← Home & Skip sign in */
+  .auth-view {
+    padding: 72px 14px 28px;
+    align-items: flex-start;
+  }
+
+  .back-home-btn {
+    top: max(14px, env(safe-area-inset-top));
+    left: 14px;
+    padding: 7px 13px;
+    font-size: 0.8rem;
+  }
+
+  .skip-signin-btn {
+    top: max(14px, env(safe-area-inset-top));
+    right: 14px;
+    padding: 7px 13px;
+    font-size: 0.8rem;
+  }
+
+  .auth-card {
+    width: 100%;
+    max-width: 100%;
+    padding: 24px 18px;
+    border-radius: 22px;
+  }
+
+  .auth-wordmark-text {
+    font-size: clamp(1.18rem, 5.6vw, 1.55rem);
+    letter-spacing: 0.09em;
+  }
+
+  .auth-tagline-row {
+    max-width: 100%;
+    gap: 6px;
+  }
+
+  .auth-tagline-row .splash-tagline-text {
+    font-size: clamp(0.4rem, 1.9vw, 0.48rem);
+    letter-spacing: 0.09em;
+  }
+
+  /* Settings rows stack neatly on small phones */
+  .settings-main {
+    padding: 14px 14px 28px;
+  }
+
+  .settings-row {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .settings-row .s-select,
+  #nicknameInput {
+    max-width: 100%;
+    width: auto;
+    min-width: 130px;
+  }
+
+  .owner-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .owner-stat-card {
+    padding: 12px;
+  }
+
+  /* Safe-area bottom padding for notched phones & prevent iOS tap-zoom */
+  .composer-wrap {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+
+  .landing-field input,
+  .landing-field textarea,
+  #promptInput,
+  .pill-input,
+  #nicknameInput,
+  .s-select {
+    font-size: 16px;
+  }
+
+  /* Help Center & Support CTA stack cleanly */
+  .help-support-cta {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 16px;
+  }
+
+  .help-support-cta .landing-contact-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .landing-footer {
+    flex-direction: column;
+    text-align: center;
+    padding: 18px 16px max(18px, env(safe-area-inset-bottom));
+  }
+
+  /* Limit modal & dialog margins on phones */
+  .writing-modal,
+  .limit-modal {
+    width: calc(100vw - 24px);
+    max-width: 420px;
+  }
+
+  .limit-modal-actions {
+    flex-direction: column;
+  }
+
+  .limit-modal-actions .pill-btn,
+  .limit-modal-actions .wn-cta-btn {
+    width: 100%;
+  }
+}
