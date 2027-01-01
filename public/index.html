@@ -246,9 +246,8 @@
           </div>
 
           <!-- Right Working Form Column -->
-          <form id="landingContactForm" class="landing-contact-form" novalidate>
-            <input type="text" name="_honey" tabindex="-1" autocomplete="off" class="sr-only" />
-            <input type="hidden" name="_template" value="table" />
+          <form id="landingContactForm" class="landing-contact-form" action="https://formspree.io/f/xwlbzjnz" method="POST" novalidate>
+            <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" class="sr-only" />
 
             <div class="landing-field">
               <label for="contactName">Your Name</label>
@@ -1425,7 +1424,7 @@
         statusEl.className = "landing-form-status";
 
         try {
-          var res = await fetch("https://formsubmit.co/ajax/" + TARGET_EMAIL, {
+          var res = await fetch("https://formspree.io/f/xwlbzjnz", {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -1434,19 +1433,20 @@
             body: JSON.stringify({
               name: name,
               email: email,
-              _subject: "[Anipathi Contact] " + subject,
-              message: message,
-              _replyto: email,
-              _template: "table"
+              subject: subject,
+              message: message
             })
           });
           var data = await res.json().catch(function () { return {}; });
-          if (res.ok && (data.success === "true" || data.success === true || res.status === 200)) {
+          if (res.ok) {
             statusEl.textContent = "Message sent! We'll reply to " + email + " soon.";
             statusEl.className = "landing-form-status is-success";
             form.reset();
           } else {
-            throw new Error(data.message || "Could not send message right now.");
+            var errMsg = (data.errors && data.errors.length)
+              ? data.errors.map(function (item) { return item.message; }).join(", ")
+              : "Could not send message right now.";
+            throw new Error(errMsg);
           }
         } catch (err) {
           var mailHref = "mailto:" + TARGET_EMAIL
