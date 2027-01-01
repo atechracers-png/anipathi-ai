@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Michroma&family=Orbitron:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=64" />
+  <link rel="stylesheet" href="./style.css?v=65" />
 </head>
 <body>
   <!-- Smooth Startup Splash Screen -->
@@ -313,23 +313,54 @@
 
         <div class="help-articles-list">
           <details class="help-article" open>
-            <summary>Getting started with Anipathi</summary>
+            <summary><span class="help-art-title"><i class="help-art-ico" aria-hidden="true">🚀</i>Getting started with Anipathi 2.2</span></summary>
             <div class="help-article-body">
-              <p>Click <strong>Go to Web App →</strong> at the top-right to open Anipathi. Sign in using <strong>Email + Password</strong>, a <strong>passwordless Sign-In Link</strong>, or <strong>Google</strong> to save your chats, preferences, and memories across sessions.</p>
-              <p>If you just want a quick look first, choose <strong>Skip sign in</strong> for a temporary 30-minute guest preview.</p>
+              <p>Click <strong>Go to Web App →</strong> at the top-right to open Anipathi. Sign in using <strong>Email + Password</strong>, a <strong>passwordless Sign-In Link</strong>, or <strong>Google</strong> to keep your chats, preferences, and memories across sessions.</p>
+              <p>Want a quick look first? Choose <strong>Skip sign in</strong> for a temporary 30-minute guest preview (image creation requires signing in).</p>
             </div>
           </details>
 
           <details class="help-article">
-            <summary>How to create images with Pencil 1</summary>
+            <summary><span class="help-art-title"><i class="help-art-ico" aria-hidden="true">🔑</i>Can't log in or sign-in link not working?</span></summary>
             <div class="help-article-body">
-              <p>Open the <strong>+</strong> menu inside the writing box and select <strong>Create image</strong>. A <strong>Pencil 1</strong> chip will appear right inside the input bar — describe what you want clearly (subject, lighting, style) and press Send.</p>
-              <p>For ambiguous words, add context so Pencil 1 creates exactly what you picture. Tap any finished image to zoom in or click <strong>Download</strong> to save it.</p>
+              <p><strong>If Email + Password fails:</strong></p>
+              <ol class="help-steps">
+                <li>Make sure you are on the right tab (<strong>Sign up</strong> for a new account, <strong>Log in</strong> for an existing one).</li>
+                <li>Double-check your email spelling and ensure your password has <strong>at least 6 characters</strong>.</li>
+                <li>If you forgot your password, click <strong>Send Sign-In Link (No Password)</strong> instead.</li>
+              </ol>
+              <p><strong>If your Sign-In Link doesn't arrive or expired:</strong></p>
+              <ol class="help-steps">
+                <li>Check your <strong>Spam</strong>, <strong>Junk</strong>, or <strong>Promotions</strong> folder.</li>
+                <li>Request a fresh link — old links expire after one use for security.</li>
+                <li>Open the link in the <strong>same browser</strong> where you requested it.</li>
+              </ol>
+              <p><strong>If Google Sign-In doesn't open:</strong> Allow pop-ups for <strong>anipathi.web.app</strong>, turn off strict ad-blockers for this tab, and retry.</p>
+              <p>Still unable to log in? Email our team directly at <a href="mailto:atechracers@gmail.com?subject=Anipathi%20Login%20Help" class="help-inline-link">atechracers@gmail.com</a> with a screenshot of the error.</p>
             </div>
           </details>
 
           <details class="help-article">
-            <summary>Using Writing Studio and Code Studio</summary>
+            <summary><span class="help-art-title"><i class="help-art-ico" aria-hidden="true">🛠️</i>Fixing common errors (slow reply, image error, limit popup)</span></summary>
+            <div class="help-article-body">
+              <p><strong>First message feels slow ("Waking up"):</strong> Our cloud server sleeps during idle periods. Wait 15–30 seconds and it will reply automatically — subsequent messages are fast.</p>
+              <p><strong>Pencil 1 couldn't create an image:</strong> Try simplifying or rephrasing your prompt, switch Style/Ratio to <strong>Auto</strong>, and tap Send again. Avoid copyrighted logos or restricted topics.</p>
+              <p><strong>"Limit reached" popup appeared:</strong> Open <strong>Settings → Usage</strong> to check your percentage bars. Daily limits reset automatically tomorrow, and weekly limits reset on a rolling 7-day window.</p>
+              <p><strong>Guest preview ended:</strong> Temporary guest mode lasts 30 minutes per device. Sign in with Google or Email to continue seamlessly.</p>
+              <p>If an error keeps repeating, write to <a href="mailto:atechracers@gmail.com?subject=Anipathi%20Bug%20Report" class="help-inline-link">atechracers@gmail.com</a> so our team can fix it quickly.</p>
+            </div>
+          </details>
+
+          <details class="help-article">
+            <summary><span class="help-art-title"><i class="help-art-ico" aria-hidden="true">✎</i>Creating images with Pencil 1 Pro</span></summary>
+            <div class="help-article-body">
+              <p>Open the <strong>+</strong> menu inside the writing box and select <strong>Create image</strong>. A <strong>Pencil 1</strong> chip appears along with the inline <strong>Style</strong> (<em>Auto, Photo, Illustration, 3D, Minimal, Anime</em>), <strong>Ratio</strong> (<em>Auto, 1:1, 16:9, 9:16</em>), and <strong>✦ Enhance</strong> toggle bar.</p>
+              <p>Leave <strong>✦ Enhance</strong> on for short prompts — Anipathi automatically adds clear visual detail and picks the best ratio when set to <strong>Auto</strong>. Tap any finished image to zoom in or click <strong>Download</strong> to save it.</p>
+            </div>
+          </details>
+
+          <details class="help-article">
+            <summary><span class="help-art-title"><i class="help-art-ico" aria-hidden="true">⟨/⟩</i>Using Writing Studio and Code Studio</span></summary>
             <div class="help-article-body">
               <p>Open the <strong>+</strong> menu and choose <strong>Writing studio</strong> to rewrite, fix grammar, shorten, expand, summarize, or adjust tone for emails and essays.</p>
               <p>Choose <strong>Code studio</strong> to write, debug, explain, optimize, or convert code. HTML and SVG code blocks include a built-in <strong>Preview</strong> button and one-click <strong>Download</strong>.</p>
@@ -337,28 +368,36 @@
           </details>
 
           <details class="help-article">
-            <summary>Automatic live web search &amp; sources</summary>
+            <summary><span class="help-art-title"><i class="help-art-ico" aria-hidden="true">◎</i>Automatic live web search &amp; sources</span></summary>
             <div class="help-article-body">
               <p>Anipathi automatically checks the live web for current events, recent numbers, news, and fast-changing topics. Verified source tags appear directly beneath searched replies so you can inspect the original page anytime.</p>
-              <p>You can also turn on <strong>Web search</strong> manually from the <strong>+</strong> menu whenever you want a live lookup.</p>
+              <p>You can also toggle <strong>Web search</strong> manually from the <strong>+</strong> menu whenever you want a live lookup.</p>
             </div>
           </details>
 
           <details class="help-article">
-            <summary>Usage limits &amp; percentage tracking</summary>
+            <summary><span class="help-art-title"><i class="help-art-ico" aria-hidden="true">🛡️</i>Privacy Center, Lockdown mode &amp; Time Management</span></summary>
             <div class="help-article-body">
-              <p>To keep Anipathi fast and fair for everyone, accounts include daily and weekly usage limits shown cleanly as percentages in <strong>Settings → Usage</strong>. Open the <strong>Analytics</strong> tab to view your daily, weekly, and monthly trend graph.</p>
-              <p>Daily limits reset automatically every day, and weekly limits reset on a rolling 7-day window.</p>
+              <p>Open <strong>Settings → Privacy center</strong> to explore clear controls for <strong>Personalization &amp; memory</strong>, <strong>Chat privacy</strong>, and <strong>Data use &amp; access</strong>.</p>
+              <p>Turn on <strong>Lockdown mode</strong> in <em>Security and login</em> to pause live web search during sensitive chats, and use <strong>Quiet hours</strong> or <strong>Study hours</strong> inside <em>Safety &amp; wellbeing</em>.</p>
             </div>
           </details>
 
           <details class="help-article">
-            <summary>Privacy, safety, and account controls</summary>
+            <summary><span class="help-art-title"><i class="help-art-ico" aria-hidden="true">📊</i>Usage limits, Analytics &amp; Device Storage</span></summary>
             <div class="help-article-body">
-              <p>Signed-in users can lock individual chats with a PIN, archive old conversations, control personal memories, or clear chat history anytime in <strong>Settings → Data controls</strong>.</p>
-              <p>Guest sessions never save conversations and automatically end after 30 minutes per device.</p>
+              <p>Track your daily, weekly, and image allowances cleanly as percentages in <strong>Settings → Usage</strong>, and open <strong>Analytics</strong> to view your trend graph across Daily, Weekly, and Monthly views.</p>
+              <p>Visit <strong>Settings → Storage</strong> anytime to see exactly how much local space your chats and saved images use on your device.</p>
             </div>
           </details>
+        </div>
+
+        <div class="help-support-cta">
+          <div class="help-support-copy">
+            <strong>Still need help?</strong>
+            <span>Our team at <strong>Atech Racers</strong> replies personally — email <a href="mailto:atechracers@gmail.com?subject=Anipathi%20Support" class="help-inline-link">atechracers@gmail.com</a> or send a message below.</span>
+          </div>
+          <a href="#landingContact" class="landing-contact-btn">Contact Team →</a>
         </div>
       </div>
     </section>
