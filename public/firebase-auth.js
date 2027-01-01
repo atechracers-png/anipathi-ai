@@ -121,6 +121,15 @@ window.AnipathiAuth = {
     return toProfile(result.user, "passwordless");
   },
 
+  async getIdToken() {
+    if (!auth.currentUser) return "";
+    try {
+      return await auth.currentUser.getIdToken();
+    } catch {
+      return "";
+    }
+  },
+
   async signOut() {
     await signOut(auth);
   },

@@ -44,6 +44,59 @@ const CF_IMAGE_MODEL = String(
 const DAILY_MESSAGE_LIMIT = Math.max(1, Number(process.env.DAILY_MESSAGE_LIMIT || 50));
 const WEEKLY_MESSAGE_LIMIT = Math.max(1, Number(process.env.WEEKLY_MESSAGE_LIMIT || 350));
 const DAILY_IMAGE_LIMIT = Math.max(1, Number(process.env.DAILY_IMAGE_LIMIT || 5));
+const OWNER_EMAILS = new Set(
+  String(process.env.OWNER_EMAILS || "atechracers@gmail.com,anantakm01@gmail.com")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean)
+);
+const FIREBASE_WEB_API_KEY = String(
+  process.env.FIREBASE_WEB_API_KEY || "AIzaSyAPGjkeoomCiDNCcqpc-O1dH1kXkiEVLwA"
+).trim();
+const ownerTokenCache = new Map();
+
+async function getVerifiedEmailFromRequest(req) {
+  const authHeader = String(req.headers.authorization || "");
+  if (!authHeader.startsWith("Bearer ")) return "";
+  const idToken = authHeader.slice(7).trim();
+  if (!idToken || idToken.length < 40) return "";
+  const cached = ownerTokenCache.get(idToken);
+  if (cached && cached.exp > Date.now()) return cached.email;
+  try {
+    const r = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${FIREBASE_WEB_API_KEY}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken }),
+        signal: AbortSignal.timeout(4000)
+      }
+    );
+    if (!r.ok) return "";
+    const d = await r.json();
+    const email = String(d?.users?.[0]?.email || "").trim().toLowerCase();
+    if (!email) return "";
+    if (ownerTokenCache.size > 500) ownerTokenCache.clear();
+    ownerTokenCache.set(idToken, { email, exp: Date.now() + 5 * 60 * 1000 });
+    return email;
+  } catch {
+    return "";
+  }
+}
+
+async function isVerifiedOwnerRequest(req) {
+  const email = await getVerifiedEmailFromRequest(req);
+  return Boolean(email && OWNER_EMAILS.has(email));
+}
+
+function getMapTodayTotal(map) {
+  const today = new Date().toISOString().slice(0, 10);
+  let total = 0;
+  for (const [k, v] of map.entries()) {
+    if (k.startsWith(today)) total += Number(v || 0);
+  }
+  return total;
+}
 const dailyUsageMap = new Map();
 const weeklyUsageMap = new Map();
 const dailyImageUsageMap = new Map();
@@ -846,8 +899,9 @@ function detectCodingPrompt(messages) {
 }
 
 async function handleAnipathiChat(req, res, body) {
+  const isOwner = await isVerifiedOwnerRequest(req);
   let quota = null;
-  if (CLOUD_AI_ENDPOINT) {
+  if (CLOUD_AI_ENDPOINT && !isOwner) {
     quota = checkDailyLimit(req);
     if (!quota.allowed) {
       return send(res, 429, {
@@ -865,13 +919,15 @@ async function handleAnipathiChat(req, res, body) {
       });
     }
   }
-  const quotaHeaders = quota
-    ? {
-        "X-RateLimit-Limit": String(quota.limit),
-        "X-RateLimit-Used": String(quota.used),
-        "X-RateLimit-Remaining": String(quota.remaining)
-      }
-    : {};
+  const quotaHeaders = isOwner
+    ? { "X-Anipathi-Owner": "1" }
+    : quota
+      ? {
+          "X-RateLimit-Limit": String(quota.limit),
+          "X-RateLimit-Used": String(quota.used),
+          "X-RateLimit-Remaining": String(quota.remaining)
+        }
+      : {};
   let targetUrl;
   let selectedModel;
   let cacheKey = "";
@@ -1461,9 +1517,32 @@ async function handle(req, res) {
     return send(res, 200, { query, results });
   }
 
-  // Anipathi 2.0 Creation — Pencil 1 Image Generation (5 images/day per person)
+  // Owner-only live server stats (strictly verified via Firebase ID token)
+  if (req.method === "GET" && pathname === "/api/owner/stats") {
+    const ownerOk = await isVerifiedOwnerRequest(req);
+    if (!ownerOk) {
+      return send(res, 403, { error: "Owner access required." });
+    }
+    return send(res, 200, {
+      ok: true,
+      version: "2.2 Creation Pro",
+      chatsToday: getMapTodayTotal(dailyUsageMap),
+      imagesToday: getMapTodayTotal(dailyImageUsageMap),
+      dailyLimit: DAILY_MESSAGE_LIMIT,
+      weeklyLimit: WEEKLY_MESSAGE_LIMIT,
+      imageLimit: DAILY_IMAGE_LIMIT,
+      imageBackups: [
+        CLOUDFLARE_ACCOUNT_ID && CLOUDFLARE_API_TOKEN ? "Primary" : null,
+        NVIDIA_API_KEY ? "Backup 1" : null,
+        HF_API_KEY ? "Backup 2" : null
+      ].filter(Boolean).length
+    });
+  }
+
+  // Anipathi 2.0 Creation — Pencil 1 Image Generation (5 images/day per person; Unlimited for verified Owner)
   if (req.method === "POST" && pathname === "/api/imagine") {
-    if (CLOUD_AI_ENDPOINT) {
+    const isOwnerImg = await isVerifiedOwnerRequest(req);
+    if (CLOUD_AI_ENDPOINT && !isOwnerImg) {
       const imgQuota = checkDailyImageLimit(req);
       if (!imgQuota.allowed) {
         return send(res, 429, {
