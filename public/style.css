@@ -3479,6 +3479,83 @@ body.font-large .composer-input { font-size: 1.06rem; }
   gap: 14px;
 }
 
+.landing-team-card {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: 190px 1fr;
+  gap: 24px;
+  align-items: center;
+  padding: 22px;
+  border-radius: 20px;
+  background: var(--pearl, #F7F5F1);
+  border: 1px solid var(--border, #DFD8CE);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.05);
+}
+
+.landing-team-media {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 2px solid #fff;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.14);
+  background: #0d0f14;
+}
+
+.landing-team-logo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.landing-team-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.landing-team-title {
+  font-family: "Orbitron", "Segoe UI", sans-serif;
+  font-size: clamp(1.3rem, 2.6vw, 1.75rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+}
+
+.landing-team-motto {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--copper-dark, #9A5C3C);
+}
+
+.landing-team-desc {
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: var(--charcoal-soft, #5A5752);
+  margin-top: 2px;
+}
+
+.landing-team-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.landing-team-pills span {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--surface, #FFFDF9);
+  border: 1px solid var(--border, #DFD8CE);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--charcoal, #252525);
+}
+
 .landing-info-card {
   background: var(--pearl, #F7F5F1);
   border: 1px solid var(--border, #DFD8CE);
@@ -3600,6 +3677,22 @@ body.font-large .composer-input { font-size: 1.06rem; }
     min-height: calc(100svh - 60px);
   }
   .landing-about-grid { grid-template-columns: 1fr; }
+  .landing-team-card {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 18px;
+    text-align: center;
+  }
+  .landing-team-media {
+    max-width: 170px;
+    margin: 0 auto;
+  }
+  .landing-team-content {
+    align-items: center;
+  }
+  .landing-team-pills {
+    justify-content: center;
+  }
 }
 
 .landing-brand {
