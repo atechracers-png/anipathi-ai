@@ -1849,10 +1849,10 @@ function createPencilLoader() {
   box.innerHTML =
     '<div class="pencil-canvas-label">Creating image<span class="pencil-canvas-dots"></span></div>' +
     '<div class="pencil-sketch-stage">' +
-      '<svg class="pencil-scribble-svg" viewBox="0 0 260 160" preserveAspectRatio="none">' +
-        '<path class="pencil-scribble-path" d="M130 14 C 95 22, 70 30, 82 36 C 110 46, 178 44, 184 56 C 188 68, 72 68, 74 82 C 76 96, 192 92, 186 106 C 180 118, 78 118, 86 130 C 96 140, 162 138, 172 146" />' +
+      '<svg class="pencil-scribble-svg" viewBox="0 0 260 160" preserveAspectRatio="xMidYMid meet">' +
+        '<path class="pencil-scribble-path" d="M62 28 L196 46 L68 84 L198 104 L106 138" />' +
       '</svg>' +
-      '<svg class="pencil-icon-mover" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+      '<svg class="pencil-icon-mover" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' +
         '<path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" fill="#fff"/>' +
         '<path d="M15 5l4 4"/>' +
       '</svg>' +
@@ -2738,31 +2738,66 @@ function closeWhatsNewPopup() {
 
 // Pencil 1 Pro Image Creation — Inline chip + style/ratio/enhance bar right inside the writing box
 let selectedImagineStyle = 'default';
-let selectedImagineAspect = 'square';
+let selectedImagineAspect = 'auto';
 let imagineEnhanceEnabled = true;
 let imagineModeActive = false;
 const pencilProBar = document.getElementById('pencilProBar');
 const pencilProEnhanceBtn = document.getElementById('pencilProEnhanceBtn');
+const pencilRatioToggleBtn = document.getElementById('pencilRatioToggleBtn');
+const pencilMobileSummary = document.getElementById('pencilMobileSummary');
+const composerPillEl = document.querySelector('.composer-pill');
+
+function updatePencilMobileSummary() {
+  if (!pencilMobileSummary) return;
+  const styleLabels = {
+    default: 'Auto',
+    photorealistic: 'Photo',
+    'digital illustration': 'Illustration',
+    '3d render': '3D',
+    'minimalist vector': 'Minimal',
+    'anime art': 'Anime'
+  };
+  const ratioLabels = { auto: 'Auto', square: '1:1', landscape: '16:9', portrait: '9:16' };
+  pencilMobileSummary.textContent = `${styleLabels[selectedImagineStyle] || 'Auto'} · ${ratioLabels[selectedImagineAspect] || 'Auto'}`;
+}
 
 function setImagineMode(active) {
   imagineModeActive = Boolean(active);
   if (imagineInlineChip) imagineInlineChip.classList.toggle('is-hidden', !imagineModeActive);
-  if (pencilProBar) pencilProBar.classList.toggle('is-hidden', !imagineModeActive);
-  promptInput.placeholder = imagineModeActive ? 'Describe the image to create...' : 'Ask Anipathi';
+  if (composerPillEl) composerPillEl.classList.toggle('is-imagine-mode', imagineModeActive);
+  if (pencilRatioToggleBtn) {
+    pencilRatioToggleBtn.classList.toggle('is-hidden', !imagineModeActive);
+    pencilRatioToggleBtn.setAttribute('aria-expanded', 'false');
+  }
+  if (pencilProBar) {
+    const isPhone = window.innerWidth <= 720;
+    pencilProBar.classList.toggle('is-hidden', !imagineModeActive || isPhone);
+  }
+  updatePencilMobileSummary();
+  promptInput.placeholder = imagineModeActive ? 'Describe your image' : 'Ask Anipathi';
   if (imagineModeActive) promptInput.focus();
+}
+
+if (pencilRatioToggleBtn && pencilProBar) {
+  pencilRatioToggleBtn.addEventListener('click', () => {
+    const openNow = pencilProBar.classList.toggle('is-hidden');
+    pencilRatioToggleBtn.setAttribute('aria-expanded', String(!openNow));
+  });
 }
 
 document.querySelectorAll('.pencil-pro-style').forEach((btn) => {
   btn.addEventListener('click', () => {
     selectedImagineStyle = btn.getAttribute('data-p-style') || 'default';
     document.querySelectorAll('.pencil-pro-style').forEach((b) => b.classList.toggle('is-active', b === btn));
+    updatePencilMobileSummary();
   });
 });
 
 document.querySelectorAll('.pencil-pro-aspect').forEach((btn) => {
   btn.addEventListener('click', () => {
-    selectedImagineAspect = btn.getAttribute('data-p-aspect') || 'square';
+    selectedImagineAspect = btn.getAttribute('data-p-aspect') || 'auto';
     document.querySelectorAll('.pencil-pro-aspect').forEach((b) => b.classList.toggle('is-active', b === btn));
+    updatePencilMobileSummary();
   });
 });
 

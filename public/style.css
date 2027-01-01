@@ -2759,18 +2759,18 @@ body.font-large .composer-input { font-size: 1.06rem; }
 
 .pencil-scribble-path {
   fill: none;
-  stroke: rgba(37, 37, 37, 0.24);
-  stroke-width: 2.2;
+  stroke: #8A857E;
+  stroke-width: 4.5;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-dasharray: 640;
-  stroke-dashoffset: 640;
-  animation: p-scribble-draw 3.2s linear infinite;
+  stroke-dasharray: 560;
+  stroke-dashoffset: 560;
+  animation: p-scribble-draw 2.6s linear infinite;
 }
 
 @keyframes p-scribble-draw {
-  0% { stroke-dashoffset: 640; opacity: 1; }
-  84% { stroke-dashoffset: 0; opacity: 1; }
+  0% { stroke-dashoffset: 560; opacity: 1; }
+  82% { stroke-dashoffset: 0; opacity: 1; }
   94%, 100% { stroke-dashoffset: 0; opacity: 0; }
 }
 
@@ -2778,24 +2778,21 @@ body.font-large .composer-input { font-size: 1.06rem; }
   position: absolute;
   top: 0;
   left: 50%;
-  width: 30px;
-  height: 30px;
-  margin-left: -15px;
+  width: 42px;
+  height: 42px;
+  margin-left: -21px;
   color: #111111;
-  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.14));
-  animation: p-pencil-zig 3.2s linear infinite;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.16));
+  animation: p-pencil-zig 2.6s linear infinite;
 }
 
 @keyframes p-pencil-zig {
-  0%   { transform: translate(0px, 6px) rotate(-14deg); opacity: 1; }
-  12%  { transform: translate(-48px, 24px) rotate(-22deg); }
-  26%  { transform: translate(52px, 44px) rotate(-6deg); }
-  40%  { transform: translate(-54px, 68px) rotate(-20deg); }
-  54%  { transform: translate(56px, 92px) rotate(-6deg); }
-  68%  { transform: translate(-48px, 114px) rotate(-18deg); }
-  82%  { transform: translate(42px, 134px) rotate(-8deg); opacity: 1; }
-  92%  { transform: translate(0px, 134px) rotate(-12deg); opacity: 0; }
-  100% { transform: translate(0px, 6px) rotate(-14deg); opacity: 0; }
+  0%   { transform: translate(-66px, -6px) rotate(-14deg); opacity: 1; }
+  25%  { transform: translate(62px, 12px) rotate(-18deg); }
+  50%  { transform: translate(-60px, 48px) rotate(-12deg); }
+  75%  { transform: translate(64px, 68px) rotate(-18deg); opacity: 1; }
+  88%  { transform: translate(-22px, 98px) rotate(-14deg); opacity: 1; }
+  95%, 100% { transform: translate(-22px, 98px) rotate(-14deg); opacity: 0; }
 }
 
 /* Generated image card inside chat */
@@ -4138,17 +4135,18 @@ body.font-large .composer-input { font-size: 1.06rem; }
 
 .f1-scribble-path {
   fill: none;
-  stroke: rgba(37, 37, 37, 0.24);
-  stroke-width: 2.2;
+  stroke: #8A857E;
+  stroke-width: 4.5;
   stroke-linecap: round;
-  stroke-dasharray: 560;
-  stroke-dashoffset: 560;
+  stroke-linejoin: round;
+  stroke-dasharray: 540;
+  stroke-dashoffset: 540;
   animation: f1-scribble 2.4s linear infinite;
 }
 
 @keyframes f1-scribble {
-  0% { stroke-dashoffset: 560; opacity: 1; }
-  88% { stroke-dashoffset: 0; opacity: 1; }
+  0% { stroke-dashoffset: 540; opacity: 1; }
+  84% { stroke-dashoffset: 0; opacity: 1; }
   100% { stroke-dashoffset: 0; opacity: 0; }
 }
 
@@ -4156,19 +4154,20 @@ body.font-large .composer-input { font-size: 1.06rem; }
   position: absolute;
   top: 0;
   left: 50%;
-  width: 26px;
-  height: 26px;
-  margin-left: -13px;
+  width: 38px;
+  height: 38px;
+  margin-left: -19px;
   color: #111;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.16));
   animation: f1-pencil-zig 2.4s linear infinite;
 }
 
 @keyframes f1-pencil-zig {
-  0% { transform: translate(0, 6px) rotate(-14deg); }
-  20% { transform: translate(-48px, 26px) rotate(-22deg); }
-  45% { transform: translate(52px, 50px) rotate(-8deg); }
-  70% { transform: translate(-46px, 76px) rotate(-20deg); }
-  100% { transform: translate(38px, 102px) rotate(-10deg); }
+  0%   { transform: translate(-64px, -8px) rotate(-14deg); }
+  26%  { transform: translate(62px, 10px) rotate(-18deg); }
+  52%  { transform: translate(-58px, 44px) rotate(-12deg); }
+  78%  { transform: translate(62px, 62px) rotate(-18deg); }
+  100% { transform: translate(-18px, 90px) rotate(-14deg); }
 }
 
 .f1-result-card {
