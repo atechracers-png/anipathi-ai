@@ -3839,6 +3839,292 @@ body.font-large .composer-input { font-size: 1.06rem; }
   gap: 14px;
 }
 
+/* ---------- Inline Pencil 1 Pro Bar (Anipathi 2.2 Creation Pro) ---------- */
+.pencil-pro-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  margin-bottom: 8px;
+  border-radius: 14px;
+  background: var(--surface, #FFFDF9);
+  border: 1px solid var(--border, rgba(37, 37, 37, 0.12));
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.pencil-pro-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.pencil-pro-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.pencil-pro-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--border, rgba(37, 37, 37, 0.14));
+  flex-shrink: 0;
+}
+
+.pencil-pro-pill {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--charcoal-soft, #5A5752);
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.pencil-pro-pill:hover {
+  background: rgba(184, 115, 79, 0.1);
+  color: var(--copper-dark, #9A5C3C);
+}
+
+.pencil-pro-pill.is-active {
+  background: var(--copper, #B8734F);
+  color: #fff;
+}
+
+.pencil-pro-enhance {
+  border-color: rgba(184, 115, 79, 0.3);
+  flex-shrink: 0;
+}
+
+/* ---------- Landing Page Animated Feature Showcase (What's New 2.2) ---------- */
+.landing-section--wn {
+  background: var(--pearl, #F7F5F1);
+}
+
+.wn-head {
+  text-align: center;
+  max-width: 620px;
+  margin: 0 auto 28px;
+}
+
+.wn-sub {
+  margin: 0 auto;
+}
+
+.wn-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.wn-card {
+  background: var(--surface, #FFFDF9);
+  border: 1px solid var(--border, #DFD8CE);
+  border-radius: 20px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.04);
+}
+
+.wn-card h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--black, #111);
+  margin-top: 4px;
+}
+
+.wn-card p {
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: var(--charcoal-soft, #5A5752);
+}
+
+.wn-stage {
+  height: 132px;
+  border-radius: 14px;
+  background: var(--pearl, #F7F5F1);
+  border: 1px solid rgba(184, 115, 79, 0.2);
+  padding: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  position: relative;
+}
+
+/* Card 1: cycling style pills + glowing mini canvas */
+.wn-chip-strip {
+  display: flex;
+  gap: 5px;
+  justify-content: center;
+  flex-wrap: nowrap;
+}
+
+.wn-anim-chip {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid var(--border, #DFD8CE);
+  color: var(--charcoal-soft, #5A5752);
+  animation: wn-chip-cycle 6s ease-in-out infinite;
+}
+
+.wn-anim-chip--1 { animation-delay: 0s; }
+.wn-anim-chip--2 { animation-delay: 1.5s; }
+.wn-anim-chip--3 { animation-delay: 3s; }
+.wn-anim-chip--4 { animation-delay: 4.5s; }
+
+@keyframes wn-chip-cycle {
+  0%, 20% { background: #B8734F; color: #fff; border-color: #B8734F; transform: translateY(-2px); }
+  25%, 100% { background: #fff; color: #5A5752; border-color: #DFD8CE; transform: translateY(0); }
+}
+
+.wn-mini-canvas {
+  flex: 1;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #252525 0%, #5c3a29 55%, #b8734f 100%);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wn-mini-glow {
+  position: absolute;
+  inset: -40%;
+  background: radial-gradient(circle, rgba(255, 224, 178, 0.5), transparent 60%);
+  animation: wn-glow-move 4.2s ease-in-out infinite alternate;
+}
+
+@keyframes wn-glow-move {
+  0% { transform: translate(-20%, -10%); }
+  100% { transform: translate(22%, 14%); }
+}
+
+.wn-mini-badge {
+  position: relative;
+  z-index: 2;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #fff;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+/* Card 2: Smart Prompt Boost animation */
+.wn-boost-box {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 6px 9px;
+  border-radius: 9px;
+  line-height: 1.35;
+}
+
+.wn-boost-box--raw {
+  background: #fff;
+  border: 1px solid var(--border, #DFD8CE);
+  color: var(--charcoal-soft, #5A5752);
+  width: fit-content;
+}
+
+.wn-boost-arrow {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--copper, #B8734F);
+  animation: wn-pulse-op 2s ease-in-out infinite;
+}
+
+@keyframes wn-pulse-op {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+.wn-boost-box--pro {
+  background: rgba(184, 115, 79, 0.12);
+  border: 1px solid rgba(184, 115, 79, 0.32);
+  color: var(--charcoal, #252525);
+  animation: wn-boost-reveal 4.5s ease-in-out infinite;
+}
+
+@keyframes wn-boost-reveal {
+  0%, 12% { opacity: 0.25; transform: translateY(4px); }
+  28%, 82% { opacity: 1; transform: translateY(0); }
+  94%, 100% { opacity: 0.25; transform: translateY(4px); }
+}
+
+/* Card 3: Code Studio Live Preview animation */
+.wn-stage--code {
+  background: #18181b;
+  border-color: rgba(255, 255, 255, 0.08);
+  justify-content: flex-start;
+}
+
+.wn-code-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.wn-code-bar i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.wn-live-badge {
+  margin-left: auto;
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #86efac;
+  animation: wn-pulse-op 1.8s ease-in-out infinite;
+}
+
+.wn-code-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+  color: #e2e8f0;
+  margin-top: 4px;
+}
+
+.wn-cl {
+  white-space: nowrap;
+  overflow: hidden;
+  display: inline-block;
+  width: 0;
+  animation: wn-code-type 4.6s steps(24, end) infinite;
+}
+
+.wn-cl--1 { color: #7dd3fc; animation-delay: 0s; }
+.wn-cl--2 { color: #fde68a; animation-delay: 0.45s; }
+.wn-cl--3 { color: #7dd3fc; animation-delay: 0.9s; }
+
+@keyframes wn-code-type {
+  0%, 8% { width: 0; }
+  36%, 86% { width: 100%; }
+  96%, 100% { width: 0; }
+}
+
+@media (max-width: 720px) {
+  .wn-grid { grid-template-columns: 1fr; }
+}
+
 .landing-section--contact {
   background: var(--surface, #FFFDF9);
 }

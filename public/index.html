@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Michroma&family=Orbitron:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=50" />
+  <link rel="stylesheet" href="./style.css?v=51" />
 </head>
 <body>
   <!-- Smooth Startup Splash Screen -->
@@ -56,6 +56,7 @@
         <span>ANIPATHI</span>
       </div>
       <nav class="landing-nav" aria-label="Primary navigation">
+        <a href="#landingWhatsNew" class="landing-nav-link">What's New</a>
         <a href="#landingAbout" class="landing-nav-link">About</a>
         <a href="#landingPrivacy" class="landing-nav-link">Privacy</a>
         <a href="#landingHelp" class="landing-nav-link">Help</a>
@@ -87,6 +88,65 @@
       </div>
       <div class="landing-credit">By <span class="atech-blue">Atech</span> <span class="racers-red">Racers</span></div>
     </main>
+
+    <!-- Animated New Features Showcase (Anipathi 2.2 Creation Pro) -->
+    <section id="landingWhatsNew" class="landing-section landing-section--wn">
+      <div class="landing-section-inner">
+        <div class="wn-head">
+          <span class="landing-eyebrow">New in Anipathi 2.2</span>
+          <h2 class="landing-section-title">Creation Pro is here.</h2>
+          <p class="landing-section-text wn-sub">Faster creativity, smarter prompts, and live previews — built right into your workspace.</p>
+        </div>
+
+        <div class="wn-grid">
+          <!-- Card 1: Pencil 1 Pro Controls -->
+          <article class="wn-card">
+            <div class="wn-stage wn-stage--pencil" aria-hidden="true">
+              <div class="wn-chip-strip">
+                <span class="wn-anim-chip wn-anim-chip--1">Photo</span>
+                <span class="wn-anim-chip wn-anim-chip--2">3D</span>
+                <span class="wn-anim-chip wn-anim-chip--3">Anime</span>
+                <span class="wn-anim-chip wn-anim-chip--4">Minimal</span>
+              </div>
+              <div class="wn-mini-canvas">
+                <div class="wn-mini-glow"></div>
+                <span class="wn-mini-badge">✦ Pencil 1 Pro</span>
+              </div>
+            </div>
+            <h3>Inline Style &amp; Ratio Bar</h3>
+            <p>Pick Photo, 3D, Anime, Minimal, and aspect ratios directly above the message box — zero extra popups.</p>
+          </article>
+
+          <!-- Card 2: Smart Prompt Boost -->
+          <article class="wn-card">
+            <div class="wn-stage wn-stage--boost" aria-hidden="true">
+              <div class="wn-boost-box wn-boost-box--raw">"sunset lake"</div>
+              <div class="wn-boost-arrow">✦ Enhancing…</div>
+              <div class="wn-boost-box wn-boost-box--pro">Golden sunset over a calm mountain lake, warm reflections, crisp detail.</div>
+            </div>
+            <h3>Smart Prompt Boost</h3>
+            <p>Short prompts are automatically enriched into clearer, richer descriptions for sharper results every time.</p>
+          </article>
+
+          <!-- Card 3: Code Studio Live Preview -->
+          <article class="wn-card">
+            <div class="wn-stage wn-stage--code" aria-hidden="true">
+              <div class="wn-code-bar">
+                <i></i><i></i><i></i>
+                <span class="wn-live-badge">● Live Preview</span>
+              </div>
+              <div class="wn-code-lines">
+                <span class="wn-cl wn-cl--1">&lt;button class="glow"&gt;</span>
+                <span class="wn-cl wn-cl--2">&nbsp;&nbsp;Launch Anipathi</span>
+                <span class="wn-cl wn-cl--3">&lt;/button&gt;</span>
+              </div>
+            </div>
+            <h3>Code Studio &amp; Live Preview</h3>
+            <p>Write, debug, explain, and preview interactive HTML &amp; SVG outputs directly inside your conversation.</p>
+          </article>
+        </div>
+      </div>
+    </section>
 
     <!-- About Section -->
     <section id="landingAbout" class="landing-section">
@@ -571,6 +631,24 @@
       </div>
 
       <form id="composerForm" class="composer-wrap">
+        <div id="pencilProBar" class="pencil-pro-bar is-hidden" role="group" aria-label="Pencil 1 Pro options">
+          <div class="pencil-pro-group">
+            <button type="button" class="pencil-pro-pill pencil-pro-style is-active" data-p-style="default">Auto</button>
+            <button type="button" class="pencil-pro-pill pencil-pro-style" data-p-style="photorealistic">Photo</button>
+            <button type="button" class="pencil-pro-pill pencil-pro-style" data-p-style="digital illustration">Illustration</button>
+            <button type="button" class="pencil-pro-pill pencil-pro-style" data-p-style="3d render">3D</button>
+            <button type="button" class="pencil-pro-pill pencil-pro-style" data-p-style="minimalist vector">Minimal</button>
+            <button type="button" class="pencil-pro-pill pencil-pro-style" data-p-style="anime art">Anime</button>
+          </div>
+          <span class="pencil-pro-sep" aria-hidden="true"></span>
+          <div class="pencil-pro-group">
+            <button type="button" class="pencil-pro-pill pencil-pro-aspect is-active" data-p-aspect="square">1:1</button>
+            <button type="button" class="pencil-pro-pill pencil-pro-aspect" data-p-aspect="landscape">16:9</button>
+            <button type="button" class="pencil-pro-pill pencil-pro-aspect" data-p-aspect="portrait">9:16</button>
+          </div>
+          <span class="pencil-pro-sep" aria-hidden="true"></span>
+          <button id="pencilProEnhanceBtn" type="button" class="pencil-pro-pill pencil-pro-enhance is-active" aria-pressed="true">✦ Enhance</button>
+        </div>
         <div id="imagePreviewStrip" class="image-preview-strip is-hidden" aria-label="Attached images"></div>
         <div class="composer-pill">
           <input id="imageInput" type="file" accept="image/*,.txt,.md,.csv,.json" multiple class="sr-only" />
@@ -1139,7 +1217,7 @@
         <div class="about-brand-card">
           <img src="./anipathi-logo.png" alt="Anipathi" class="about-logo" />
           <div>
-            <div class="about-name">Anipathi <strong>2.1 Creation Plus</strong></div>
+            <div class="about-name">Anipathi <strong>2.2 Creation Pro</strong></div>
             <div class="about-credit">By <span class="atech-blue">Atech</span> <span class="racers-red">Racers</span></div>
           </div>
         </div>
@@ -1148,8 +1226,21 @@
         <div class="update-logs-list">
           <article class="update-log-card">
             <div class="update-log-head">
-              <strong>Anipathi 2.1 Creation Plus</strong>
+              <strong>Anipathi 2.2 Creation Pro</strong>
               <span class="update-log-badge is-current">Current</span>
+            </div>
+            <ul>
+              <li>Added inline <strong>Pencil 1 Pro</strong> style &amp; aspect-ratio chips right above the writing box.</li>
+              <li>Added toggleable <strong>Smart Prompt Boost</strong> to enrich short image prompts automatically.</li>
+              <li>Added an animated <strong>What's New</strong> feature showcase on the home page.</li>
+              <li>Added <strong>Atech Racers</strong> team card and working <strong>Contact Us</strong> form on the home page.</li>
+            </ul>
+          </article>
+
+          <article class="update-log-card">
+            <div class="update-log-head">
+              <strong>Anipathi 2.1 Creation Plus</strong>
+              <span class="update-log-badge">Released</span>
             </div>
             <ul>
               <li>Upgraded <strong>Pencil 1</strong> with sharper, higher-quality image generation.</li>
@@ -1393,7 +1484,7 @@
     </div>
   </dialog>
 
-  <script src="./app.js?v=45"></script>
+  <script src="./app.js?v=46"></script>
   <script>
     (function () {
       var TARGET_EMAIL = "atechracers@gmail.com";

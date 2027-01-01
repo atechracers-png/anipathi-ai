@@ -1860,7 +1860,7 @@ function createPencilLoader() {
   return box;
 }
 
-async function generatePencilImage(promptText, style = 'default', aspect = 'square') {
+async function generatePencilImage(promptText, style = 'default', aspect = 'square', enhance = true) {
   if (isGenerating) return;
   const cleanPrompt = String(promptText || '').trim();
   if (!cleanPrompt) return;
@@ -1884,7 +1884,7 @@ async function generatePencilImage(promptText, style = 'default', aspect = 'squa
   messagesList.scrollTop = messagesList.scrollHeight;
 
   try {
-    const reqBody = JSON.stringify({ prompt: cleanPrompt, style, aspect });
+    const reqBody = JSON.stringify({ prompt: cleanPrompt, style, aspect, enhance });
     let res;
     try {
       res = await fetch(apiUrl('/api/imagine'), {
@@ -1947,10 +1947,13 @@ async function handleSend(event) {
 
   if (imagineModeActive && images.length === 0) {
     const imgPrompt = text;
+    const styleToUse = selectedImagineStyle;
+    const aspectToUse = selectedImagineAspect;
+    const enhanceToUse = imagineEnhanceEnabled;
     setImagineMode(false);
     promptInput.value = '';
     autoResizePrompt();
-    await generatePencilImage(imgPrompt);
+    await generatePencilImage(imgPrompt, styleToUse, aspectToUse, enhanceToUse);
     return;
   }
 
@@ -2733,15 +2736,42 @@ function closeWhatsNewPopup() {
   localStorage.setItem('anipathi_seen_popup_1_3_forge', '1');
 }
 
-// Pencil 1 Image Creation — Inline chip right inside the writing box (no modal popup!)
+// Pencil 1 Pro Image Creation — Inline chip + style/ratio/enhance bar right inside the writing box
 let selectedImagineStyle = 'default';
+let selectedImagineAspect = 'square';
+let imagineEnhanceEnabled = true;
 let imagineModeActive = false;
+const pencilProBar = document.getElementById('pencilProBar');
+const pencilProEnhanceBtn = document.getElementById('pencilProEnhanceBtn');
 
 function setImagineMode(active) {
   imagineModeActive = Boolean(active);
   if (imagineInlineChip) imagineInlineChip.classList.toggle('is-hidden', !imagineModeActive);
+  if (pencilProBar) pencilProBar.classList.toggle('is-hidden', !imagineModeActive);
   promptInput.placeholder = imagineModeActive ? 'Describe the image to create...' : 'Ask Anipathi';
   if (imagineModeActive) promptInput.focus();
+}
+
+document.querySelectorAll('.pencil-pro-style').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    selectedImagineStyle = btn.getAttribute('data-p-style') || 'default';
+    document.querySelectorAll('.pencil-pro-style').forEach((b) => b.classList.toggle('is-active', b === btn));
+  });
+});
+
+document.querySelectorAll('.pencil-pro-aspect').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    selectedImagineAspect = btn.getAttribute('data-p-aspect') || 'square';
+    document.querySelectorAll('.pencil-pro-aspect').forEach((b) => b.classList.toggle('is-active', b === btn));
+  });
+});
+
+if (pencilProEnhanceBtn) {
+  pencilProEnhanceBtn.addEventListener('click', () => {
+    imagineEnhanceEnabled = !imagineEnhanceEnabled;
+    pencilProEnhanceBtn.classList.toggle('is-active', imagineEnhanceEnabled);
+    pencilProEnhanceBtn.setAttribute('aria-pressed', String(imagineEnhanceEnabled));
+  });
 }
 
 const LAST_ACCOUNT_KEY = 'anipathi_last_account_v1';

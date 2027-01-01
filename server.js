@@ -1436,7 +1436,18 @@ async function handle(req, res) {
       return send(res, 400, { error: "Please describe the image you want Pencil 1 to create." });
     }
     const style = String(body.style || "").trim();
-    const fullPrompt = style && style !== "default" ? `${prompt}, ${style} style, high quality` : prompt;
+    const shouldEnhance = body.enhance !== false;
+    const enhanceShortPrompt = (raw) => {
+      const words = raw.split(/\s+/).filter(Boolean);
+      if (!shouldEnhance || (words.length >= 5 && raw.length >= 28)) return raw;
+      const lower = raw.toLowerCase();
+      if (/^(?:lord\s+)?(?:shri\s+)?(?:ram|rama|krishna|shiva|hanuman|ganesh|ganesha|durga|lakshmi|saraswati|buddha|jesus)$/.test(lower)) {
+        return `Respectful, serene devotional illustration of ${raw}, radiant warm golden aura, intricate traditional attire, soft ethereal clouds, balanced centered portrait, cinematic lighting`;
+      }
+      return `${raw}, well-composed scene, natural cinematic lighting, rich textures, clean background depth, high detail`;
+    };
+    const enhancedPrompt = enhanceShortPrompt(prompt);
+    const fullPrompt = style && style !== "default" ? `${enhancedPrompt}, ${style} style, high quality` : enhancedPrompt;
     const aspect = String(body.aspect || "square").toLowerCase();
     const dims =
       aspect === "landscape"
