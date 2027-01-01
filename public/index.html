@@ -26,8 +26,8 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Michroma&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=37" />
+  <link href="https://fonts.googleapis.com/css2?family=Michroma&family=Orbitron:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css?v=38" />
 </head>
 <body>
   <!-- Smooth Startup Splash Screen -->
@@ -48,8 +48,42 @@
     </div>
   </div>
 
+  <!-- Full-Page Landing Intro (rightmost Launch button) -->
+  <section id="landingView" class="landing-view" aria-label="Welcome to Anipathi">
+    <div class="auth-dots-layer" aria-hidden="true">
+      <div class="auth-dots-grid auth-dots-grid--primary"></div>
+      <div class="auth-dots-grid auth-dots-grid--secondary"></div>
+    </div>
+
+    <header class="landing-topbar">
+      <div class="landing-brand">
+        <img src="./anipathi-favicon.png" alt="Anipathi" class="landing-brand-logo" />
+        <span>ANIPATHI</span>
+      </div>
+      <button id="launchSiteBtn" type="button" class="landing-launch-btn">Launch Anipathi →</button>
+    </header>
+
+    <main class="landing-hero">
+      <img src="./anipathi-favicon.png" alt="Anipathi AI" class="landing-hero-logo" />
+      <h1 class="splash-wordmark-text landing-wordmark">ANIPATHI AI</h1>
+      <div class="splash-tagline-row landing-tagline">
+        <span class="splash-tagline-line"></span>
+        <span class="splash-tagline-text">INTELLIGENCE FOR A BETTER TOMORROW</span>
+        <span class="splash-tagline-line"></span>
+      </div>
+      <p class="landing-desc">Chat naturally, analyze images, search the live web, write better, build code with live preview, and create images with <strong>Pencil 1</strong> — all in one private, fast AI workspace.</p>
+      <div class="landing-pills">
+        <span>✦ Private &amp; Safe</span>
+        <span>✎ Pencil 1 Images</span>
+        <span>⟨/⟩ Code Studio</span>
+        <span>◎ Live Web Search</span>
+      </div>
+      <div class="landing-credit">By <span class="atech-blue">Atech</span> <span class="racers-red">Racers</span></div>
+    </main>
+  </section>
+
   <!-- Sign up / Log in Screen -->
-  <section id="authView" class="auth-view" aria-label="Anipathi 1.0 Sign up and Log in">
+  <section id="authView" class="auth-view is-hidden" aria-label="Anipathi Sign up and Log in">
     <div class="auth-dots-layer" aria-hidden="true">
       <div class="auth-dots-grid auth-dots-grid--primary"></div>
       <div class="auth-dots-grid auth-dots-grid--secondary"></div>
@@ -1196,6 +1230,6 @@
     </div>
   </dialog>
 
-  <script src="./app.js?v=35"></script>
+  <script src="./app.js?v=38"></script>
 </body>
 </html>

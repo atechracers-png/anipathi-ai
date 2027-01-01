@@ -85,7 +85,7 @@ const BASE_SYSTEM_PROMPT = [
   'You are Anipathi, a helpful, natural, conversational AI assistant.',
   'Do NOT introduce yourself by name or repeat your name in every message (never start replies with "Anipathi here!" or "Anipathi 1.0 here!").',
   'Only mention your name when the user asks who you are or what your name is, and simply say your name is Anipathi.',
-  'If anyone asks who made or created you, ALWAYS answer clearly: you were made by Atech Racers. Never mention individual member names, and never say OpenAI, Alibaba, Qwen, Groq, or any other company created you.',
+  'If anyone asks who made or created you, ALWAYS answer clearly: you were made by Atech Racers. Never mention individual member names, and NEVER mention, hint at, or speculate about any third-party AI company or model name (never say OpenAI, GPT, Claude, Anthropic, DeepSeek, C 4.1, Gemini, Google, Llama, Meta, Alibaba, Qwen, Groq, Mistral, NVIDIA, Cloudflare, Hugging Face, or Firebase). Simply say you are Anipathi, created by Atech Racers.',
   'Always answer the user\'s request directly and helpfully — including writing essays, paragraphs, emails, stories, explanations, and answering questions.',
   'Message formatting mastery: Write clean, well-structured, properly spaced replies with correct grammar and punctuation. Keep short answers concise (1–3 crisp sentences) and longer answers neatly organized with clear headings, short paragraphs, and bullet points. Never send messy walls of text or unnecessary filler.',
   'You can write Unicode emojis directly inside your text replies whenever emoji mode is enabled.',
@@ -691,7 +691,7 @@ function updateAccountChrome() {
   accUsernameValue.textContent = getUsername();
   accEmailValue.textContent = signedIn ? (currentUser.email || 'Linked') : 'Not signed in';
   secProviderValue.textContent = signedIn
-    ? (currentUser.provider === 'google' ? 'Google (Firebase)' : 'Email & Password (Firebase)')
+    ? (currentUser.provider === 'google' ? 'Google' : 'Email')
     : 'Guest';
   secAuthBtn.textContent = signedIn ? 'Log out' : 'Sign In';
 }
@@ -792,9 +792,11 @@ function enterWorkspace(user, options = {}) {
   }
 
   if (!activeChatId) createNewChat();
+  if (landingView) landingView.classList.add('is-hidden');
   authView.classList.add('is-hidden');
   settingsView.classList.add('is-hidden');
   workspaceView.classList.remove('is-hidden');
+  if (!nowSignedIn) enforceGuestExpiry();
   applyAppearance();
   updateAccountChrome();
   updateThinkingButton();
@@ -2186,10 +2188,67 @@ if (emailLinkBtn) {
     }
   });
 }
-skipAuthBtn.addEventListener('click', () => {
-  authFeedback.textContent = '';
-  enterWorkspace({ name: 'Guest', email: '', provider: 'guest' }, { showSplash: true });
-});
+const GUEST_START_KEY = 'anipathi_guest_start_ts';
+const GUEST_LIMIT_MS = 15 * 60 * 1000;
+let guestExpiryTimer = null;
+
+function getGuestRemainingMs() {
+  const start = Number(localStorage.getItem(GUEST_START_KEY) || 0);
+  if (!start) return GUEST_LIMIT_MS;
+  return Math.max(0, GUEST_LIMIT_MS - (Date.now() - start));
+}
+
+function enforceGuestExpiry() {
+  if (guestExpiryTimer) { clearInterval(guestExpiryTimer); guestExpiryTimer = null; }
+  if (!currentUser || currentUser.provider !== 'guest') return;
+  const check = () => {
+    const rem = getGuestRemainingMs();
+    if (rem <= 0) {
+      if (guestExpiryTimer) { clearInterval(guestExpiryTimer); guestExpiryTimer = null; }
+      logOut();
+      authFeedback.classList.remove('is-success');
+      authFeedback.textContent = 'Your 15-minute guest preview has ended. Sign in to keep chatting with Anipathi.';
+      if (skipAuthBtn) {
+        skipAuthBtn.textContent = 'Guest ended — Sign in';
+        skipAuthBtn.disabled = true;
+      }
+    }
+  };
+  check();
+  guestExpiryTimer = setInterval(check, 15000);
+}
+
+const landingView = document.getElementById('landingView');
+const launchSiteBtn = document.getElementById('launchSiteBtn');
+if (launchSiteBtn && landingView) {
+  launchSiteBtn.addEventListener('click', () => {
+    landingView.classList.add('is-hidden');
+    authView.classList.remove('is-hidden');
+  });
+}
+
+if (skipAuthBtn) {
+  if (getGuestRemainingMs() <= 0 && localStorage.getItem(GUEST_START_KEY)) {
+    skipAuthBtn.textContent = 'Guest ended — Sign in';
+    skipAuthBtn.disabled = true;
+  }
+  skipAuthBtn.addEventListener('click', () => {
+    if (localStorage.getItem(GUEST_START_KEY) && getGuestRemainingMs() <= 0) {
+      authFeedback.classList.remove('is-success');
+      authFeedback.textContent = 'Your 15-minute guest preview has ended on this device. Please sign in to continue.';
+      return;
+    }
+    if (!localStorage.getItem(GUEST_START_KEY)) {
+      localStorage.setItem(GUEST_START_KEY, String(Date.now()));
+    }
+    authFeedback.textContent = '';
+    if (landingView) landingView.classList.add('is-hidden');
+    enterWorkspace({ name: 'Guest', email: '', provider: 'guest' }, { showSplash: true });
+    const minsLeft = Math.max(1, Math.ceil(getGuestRemainingMs() / 60000));
+    showToast(`Guest preview: ${minsLeft} min remaining`);
+    enforceGuestExpiry();
+  });
+}
 
 googleSignInBtn.addEventListener('click', async () => {
   authFeedback.textContent = '';

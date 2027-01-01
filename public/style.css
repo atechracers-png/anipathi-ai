@@ -3236,39 +3236,160 @@ body.font-large .composer-input { font-size: 1.06rem; }
   }
 }
 
-/* Crisp vector-font Splash Wordmark (no white box!) */
+/* Crisp BOLD vector-font Splash Wordmark (no white box!) */
+.splash-wordmark-slot {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: fit-content;
+  margin: 0 auto;
+}
+
 .splash-wordmark-text {
-  font-family: "Michroma", "Segoe UI", system-ui, sans-serif;
-  font-size: clamp(1.55rem, 4.6vw, 2.55rem);
-  letter-spacing: 0.18em;
-  font-weight: 400;
+  font-family: "Orbitron", "Michroma", "Segoe UI", system-ui, sans-serif;
+  font-size: clamp(1.65rem, 4.8vw, 2.75rem);
+  letter-spacing: 0.14em;
+  font-weight: 800;
   color: var(--black, #111111);
-  line-height: 1.15;
+  line-height: 1.1;
   text-align: center;
+  white-space: nowrap;
 }
 
 .splash-tagline-row {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  margin-top: 10px;
-  width: min(500px, 88vw);
+  gap: 10px;
+  margin-top: 8px;
+  width: 100%;
 }
 
 .splash-tagline-line {
   flex: 1;
-  height: 1.5px;
+  height: 2px;
   background: var(--copper, #B8734F);
-  opacity: 0.85;
+  opacity: 0.9;
 }
 
 .splash-tagline-text {
-  font-size: clamp(0.56rem, 1.6vw, 0.72rem);
-  font-weight: 600;
-  letter-spacing: 0.2em;
+  font-size: clamp(0.5rem, 1.35vw, 0.68rem);
+  font-weight: 700;
+  letter-spacing: 0.18em;
   color: var(--charcoal, #252525);
   white-space: nowrap;
+}
+
+/* ---------------- FULL-PAGE LANDING VIEW ---------------- */
+.landing-view {
+  position: relative;
+  min-height: 100vh;
+  width: 100%;
+  overflow: hidden;
+  background-color: var(--pearl, #F7F5F1);
+  display: flex;
+  flex-direction: column;
+}
+
+.landing-topbar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 26px;
+}
+
+.landing-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-family: "Orbitron", "Segoe UI", sans-serif;
+  font-weight: 800;
+  font-size: 1rem;
+  letter-spacing: 0.12em;
+  color: var(--charcoal, #252525);
+}
+
+.landing-brand-logo {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.landing-launch-btn {
+  border: none;
+  border-radius: 999px;
+  padding: 10px 22px;
+  background: var(--copper, #B8734F);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(184, 115, 79, 0.28);
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.landing-launch-btn:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+
+.landing-hero {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px 24px 64px;
+  gap: 14px;
+}
+
+.landing-hero-logo {
+  width: 78px;
+  height: 78px;
+  object-fit: contain;
+}
+
+.landing-tagline {
+  max-width: min(490px, 90vw);
+  margin-top: 0;
+}
+
+.landing-desc {
+  max-width: 560px;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--charcoal-soft, #5A5752);
+  margin-top: 4px;
+}
+
+.landing-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.landing-pills span {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--border, #DFD8CE);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--charcoal, #252525);
+}
+
+.landing-credit {
+  margin-top: 10px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--charcoal-soft, #5A5752);
 }
 
 /* ---------- Settings -> Usage & Analytics Graph ---------- */
