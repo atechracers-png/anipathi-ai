@@ -1993,7 +1993,7 @@ async function handleSend(event) {
     return;
   }
 
-  let useSearch = webSearchEnabled || (images.length === 0 && shouldAutoSearch(text));
+  let useSearch = !isLockdownActive() && (webSearchEnabled || (images.length === 0 && shouldAutoSearch(text)));
   let effectiveSearchQuery = text;
   const isFollowUpSearchCmd = /^(?:search|search it|search that|search online|search the web|look it up|look that up|check online|google it|find online|verify online)[.!?]*$/i.test(text) || /\b(?:s?earch(?:ing)?\s+(?:on|the)\s+(?:net|web|online|google)|google\s+(?:it|that|this))\b/i.test(text);
   if (/^\/search\s+/i.test(text)) {
@@ -3021,8 +3021,64 @@ document.querySelectorAll('[data-jump-settings]').forEach((btn) => {
   });
 });
 
-// Study hours toggle (persisted locally)
+  // Study hours toggle (persisted locally)
 const STUDY_HOURS_KEY = 'anipathi_study_hours_v1';
+const LOCKDOWN_MODE_KEY = 'anipathi_lockdown_mode_v1';
+const NICKNAME_KEY = 'anipathi_nickname_v1';
+const HOME_SUGGESTIONS_KEY = 'anipathi_home_suggestions_v1';
+
+function isLockdownActive() {
+  return localStorage.getItem(LOCKDOWN_MODE_KEY) === '1';
+}
+
+const lockdownToggle = document.getElementById('lockdownModeToggle');
+if (lockdownToggle) {
+  lockdownToggle.checked = isLockdownActive();
+  lockdownToggle.addEventListener('change', () => {
+    localStorage.setItem(LOCKDOWN_MODE_KEY, lockdownToggle.checked ? '1' : '0');
+    if (lockdownToggle.checked) {
+      webSearchEnabled = false;
+      searchToggleBtn?.classList.remove('is-active');
+      searchToggleBtn?.setAttribute('aria-pressed', 'false');
+    }
+    showToast(lockdownToggle.checked ? 'Lockdown mode on — live web search paused' : 'Lockdown mode turned off');
+  });
+}
+
+function applyNicknameGreeting() {
+  const nick = (localStorage.getItem(NICKNAME_KEY) || '').trim();
+  const greetEl = document.getElementById('emptyGreeting');
+  if (greetEl) {
+    greetEl.textContent = nick ? `Ready when you are, ${nick}.` : 'Ready when you are.';
+  }
+}
+
+const nicknameInput = document.getElementById('nicknameInput');
+if (nicknameInput) {
+  nicknameInput.value = localStorage.getItem(NICKNAME_KEY) || '';
+  nicknameInput.addEventListener('change', () => {
+    localStorage.setItem(NICKNAME_KEY, nicknameInput.value.trim());
+    applyNicknameGreeting();
+    showToast('Nickname saved');
+  });
+}
+applyNicknameGreeting();
+
+function applyHomeSuggestionsToggle() {
+  const enabled = localStorage.getItem(HOME_SUGGESTIONS_KEY) !== '0';
+  const box = document.getElementById('emptySuggestions');
+  if (box) box.classList.toggle('is-hidden', !enabled);
+}
+
+const homeSuggestionsToggle = document.getElementById('homeSuggestionsToggle');
+if (homeSuggestionsToggle) {
+  homeSuggestionsToggle.checked = localStorage.getItem(HOME_SUGGESTIONS_KEY) !== '0';
+  homeSuggestionsToggle.addEventListener('change', () => {
+    localStorage.setItem(HOME_SUGGESTIONS_KEY, homeSuggestionsToggle.checked ? '1' : '0');
+    applyHomeSuggestionsToggle();
+  });
+}
+applyHomeSuggestionsToggle();
 const studyHoursToggle = document.getElementById('studyHoursToggle');
 if (studyHoursToggle) {
   studyHoursToggle.checked = localStorage.getItem(STUDY_HOURS_KEY) === '1';

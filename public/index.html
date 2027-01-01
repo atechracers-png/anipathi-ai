@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Michroma&family=Orbitron:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=60" />
+  <link rel="stylesheet" href="./style.css?v=61" />
 </head>
 <body>
   <!-- Smooth Startup Splash Screen -->
@@ -1013,6 +1013,15 @@
           <button id="setPinBtn" type="button" class="mini-ghost-btn">Set PIN</button>
         </div>
 
+        <h3 class="settings-section-heading">Advanced security</h3>
+        <div class="settings-row">
+          <div>
+            <div class="s-row-title">Lockdown mode</div>
+            <div class="s-row-desc">Turns off live web search to protect sensitive chats from external content</div>
+          </div>
+          <label class="switch"><input id="lockdownModeToggle" type="checkbox" /><span></span></label>
+        </div>
+
         <h3 class="settings-section-heading">Sessions</h3>
         <div class="settings-row">
           <div>
@@ -1090,6 +1099,22 @@
             <option value="Telugu">తెలుగు</option>
             <option value="Marathi">मराठी</option>
           </select>
+        </div>
+
+        <div class="settings-row">
+          <div>
+            <div class="s-row-title">Nickname</div>
+            <div class="s-row-desc">How Anipathi greets you on the new chat screen</div>
+          </div>
+          <input id="nicknameInput" type="text" class="s-select" maxlength="24" placeholder="Your nickname" />
+        </div>
+
+        <div class="settings-row">
+          <div>
+            <div class="s-row-title">Homepage suggestions</div>
+            <div class="s-row-desc">Show starter prompt suggestions on the new chat screen</div>
+          </div>
+          <label class="switch"><input id="homeSuggestionsToggle" type="checkbox" checked /><span></span></label>
         </div>
 
         <div class="settings-row">
@@ -1867,7 +1892,7 @@
     </div>
   </dialog>
 
-  <script src="./app.js?v=53"></script>
+  <script src="./app.js?v=54"></script>
   <script>
     (function () {
       var TARGET_EMAIL = "atechracers@gmail.com";
