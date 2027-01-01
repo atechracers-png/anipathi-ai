@@ -2944,6 +2944,12 @@ function syncOwnerUI() {
   const owner = isOwnerUser(currentUser);
   const ownerNavBtn = document.getElementById('ownerNavBtn');
   if (ownerNavBtn) ownerNavBtn.classList.toggle('is-hidden', !owner);
+  document.getElementById('accountAvatar')?.classList.toggle('is-owner-avatar', owner);
+  document.getElementById('popoverAvatar')?.classList.toggle('is-owner-avatar', owner);
+  document.getElementById('settingsProfileAvatar')?.classList.toggle('is-owner-avatar', owner);
+  document.querySelectorAll('.usage-bar-fill').forEach((bar) => {
+    bar.classList.toggle('is-owner-gold', owner);
+  });
   const accountNameEl = document.getElementById('accountName');
   const popoverNameEl = document.getElementById('popoverName');
   [accountNameEl, popoverNameEl].forEach((el) => {
@@ -2952,7 +2958,7 @@ function syncOwnerUI() {
     if (owner && !existing) {
       const badge = document.createElement('span');
       badge.className = 'owner-badge';
-      badge.textContent = 'Owner';
+      badge.textContent = '★ Owner';
       el.appendChild(badge);
     } else if (!owner && existing) {
       existing.remove();
