@@ -1819,10 +1819,10 @@ async function generateAssistantReply(chat, { useSearch, searchText, hasImages }
     row.appendChild(createAssistantActions(finalText, true));
 
     chat.messages.push({ role: 'assistant', content: finalText, thought: finalParts.thought, sources: searchResults });
-    saveJSON(STORAGE_KEYS.chats, chats);
+    if (!chat.temp && !tempChatActive) saveJSON(STORAGE_KEYS.chats, chats);
 
     // Let Anipathi generate a proper summarizing chat title after the first exchange
-    if (!chat.autoTitled && chat.messages.length === 2) {
+    if (!chat.temp && !tempChatActive && !chat.autoTitled && chat.messages.length === 2) {
       generateSmartChatTitle(chat, searchText, finalText);
     }
 
@@ -2011,19 +2011,27 @@ async function handleSend(event) {
 
   const displayText = text || 'Analyze this image.';
   if (checkStrictLimitBeforeSend('message')) return;
-  let chat = getActiveChat();
+  let chat = tempChatActive ? tempChatSession : getActiveChat();
   if (!chat) {
-    chat = { id: `chat_${Date.now()}`, title: 'New chat', pinned: false, locked: false, archived: false, messages: [] };
-    chats.unshift(chat);
-    activeChatId = chat.id;
+    chat = tempChatActive
+      ? { id: `temp_${Date.now()}`, title: 'Temporary chat', pinned: false, locked: false, archived: false, messages: [], temp: true }
+      : { id: `chat_${Date.now()}`, title: 'New chat', pinned: false, locked: false, archived: false, messages: [] };
+    if (tempChatActive) {
+      tempChatSession = chat;
+    } else {
+      chats.unshift(chat);
+      activeChatId = chat.id;
+    }
   }
-  if (chat.messages.length === 0) {
+  if (!tempChatActive && chat.messages.length === 0) {
     chat.title = 'New chat';
   }
 
   chat.messages.push({ role: 'user', content: displayText, images });
-  saveJSON(STORAGE_KEYS.chats, chats);
-  renderHistory();
+  if (!tempChatActive) {
+    saveJSON(STORAGE_KEYS.chats, chats);
+    renderHistory();
+  }
   appendMessageRow('user', displayText, { images });
 
   promptInput.value = '';
@@ -2402,7 +2410,7 @@ editUsernameBtn.addEventListener('click', () => {
     showToast('Username updated');
   }
 });
-ageRangeSelect.addEventListener('change', () => { settings.ageRange = ageRangeSelect.value; saveJSON(STORAGE_KEYS.settings, settings); });
+if (ageRangeSelect) ageRangeSelect.addEventListener('change', () => { settings.ageRange = ageRangeSelect.value; saveJSON(STORAGE_KEYS.settings, settings); });
 deleteAccountBtn.addEventListener('click', () => {
   if (!window.confirm('Clear your local profile and sign out?')) return;
   profileExtra = { name: '', username: '' };
@@ -3006,6 +3014,40 @@ document.getElementById('ctrlResetBannerBtn')?.addEventListener('click', () => {
   showToast('Home showcase banner restored');
 });
 
+// Temporary / Incognito Chat Mode (never saved to history or memories)
+let tempChatActive = false;
+let tempChatSession = null;
+const tempChatBtn = document.getElementById('tempChatBtn');
+const tempChatBanner = document.getElementById('tempChatBanner');
+const exitTempChatBtn = document.getElementById('exitTempChatBtn');
+
+function setTempChatMode(on) {
+  tempChatActive = Boolean(on);
+  tempChatSession = tempChatActive
+    ? { id: `temp_${Date.now()}`, title: 'Temporary chat', pinned: false, locked: false, archived: false, messages: [], temp: true }
+    : null;
+  if (tempChatBtn) {
+    tempChatBtn.classList.toggle('is-active', tempChatActive);
+    tempChatBtn.setAttribute('aria-pressed', String(tempChatActive));
+  }
+  if (tempChatBanner) tempChatBanner.classList.toggle('is-hidden', !tempChatActive);
+  if (tempChatActive) {
+    activeChatId = null;
+    if (activeChatTitle) activeChatTitle.textContent = 'Temporary chat';
+    messagesList.innerHTML = '';
+    chatShell?.classList.add('is-empty');
+    if (emptyState) messagesList.appendChild(emptyState);
+    showToast('Temporary chat on — not saved to history');
+  } else {
+    if (activeChatTitle) activeChatTitle.textContent = 'Anipathi';
+    renderMessages();
+    showToast('Back to regular chat');
+  }
+}
+
+tempChatBtn?.addEventListener('click', () => setTempChatMode(!tempChatActive));
+exitTempChatBtn?.addEventListener('click', () => setTempChatMode(false));
+
 // Privacy Center sub-navigation & quick jumps inside Settings
 function showPrivacyCenterView(viewId) {
   document.querySelectorAll('.pc-view').forEach((v) => {
@@ -3486,24 +3528,9 @@ document.querySelectorAll('.analytics-range-btn').forEach((btn) => {
   });
 });
 
-// Keep the 2.0 Creation intro visible for at least 1 full week unless manually dismissed
-const DEMO_FIRST_SEEN_KEY = 'anipathi_demo_2_0_start';
-const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-let demoStartTs = Number(localStorage.getItem(DEMO_FIRST_SEEN_KEY) || 0);
-if (!demoStartTs) {
-  demoStartTs = Date.now();
-  localStorage.setItem(DEMO_FIRST_SEEN_KEY, String(demoStartTs));
-}
-const demoExpired = Date.now() - demoStartTs > ONE_WEEK_MS;
-if (releasePill && (localStorage.getItem('anipathi_dismiss_2_0_creation') === '1' || demoExpired)) {
-  releasePill.classList.add('is-hidden');
-}
-if (dismissReleaseBtn && releasePill) {
-  dismissReleaseBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    releasePill.classList.add('is-hidden');
-    localStorage.setItem('anipathi_dismiss_2_0_creation', '1');
-  });
+// Introducing Pencil 1 banner stays permanently visible on the empty new chat screen
+if (releasePill) {
+  releasePill.classList.remove('is-hidden');
 }
 if (closeWhatsNewBtn) closeWhatsNewBtn.addEventListener('click', closeWhatsNewPopup);
 if (tryWhatsNewBtn) tryWhatsNewBtn.addEventListener('click', closeWhatsNewPopup);
