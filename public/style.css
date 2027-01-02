@@ -7068,3 +7068,86 @@ body {
     letter-spacing: 0.07em;
   }
 }
+
+/* ============================================================================
+   PIXEL-CALIBRATED COMPACT PHONE PASS (<= 480px & micro <= 360px)
+   Every width, font-size, gap, and padding checked to avoid overflow/crushing.
+   ============================================================================ */
+@media (max-width: 480px) {
+  /* Splash */
+  #splashScreen .splash-logo-img { width: 72px; height: 72px; }
+  #splashScreen .splash-wordmark-text { font-size: clamp(1.22rem, 6.2vw, 1.65rem); letter-spacing: 0.08em; }
+  #splashScreen .splash-tagline-text { font-size: clamp(0.39rem, 1.9vw, 0.48rem); letter-spacing: 0.08em; }
+
+  /* Landing Topbar (fits 320px–480px effortlessly) */
+  #landingView .landing-topbar { padding: 10px 12px; gap: 8px; }
+  #landingView .landing-brand { font-size: 0.82rem; letter-spacing: 0.08em; gap: 6px; }
+  #landingView .landing-brand-logo { width: 22px; height: 22px; }
+  #landingView .landing-launch-btn { padding: 7px 13px; font-size: 0.76rem; }
+
+  /* Landing Hero */
+  #landingView .landing-hero { padding: 24px 14px 36px; gap: 11px; min-height: calc(100svh - 54px); }
+  #landingView .landing-hero-logo { width: 64px; height: 64px; }
+  #landingView .landing-wordmark { font-size: clamp(1.22rem, 6.3vw, 1.7rem); letter-spacing: 0.08em; }
+  #landingView .landing-tagline { max-width: calc(100vw - 24px); gap: 6px; }
+  #landingView .landing-tagline .splash-tagline-text { font-size: clamp(0.39rem, 1.95vw, 0.5rem); letter-spacing: 0.08em; }
+  #landingView .landing-desc { font-size: 0.88rem; line-height: 1.55; }
+  #landingView .landing-pills { gap: 6px; }
+  #landingView .landing-pills span { font-size: 0.72rem; padding: 5px 10px; }
+
+  /* F1 Live Demo Card */
+  #landingView .f1-demo-stage { min-height: 272px; padding: 12px 10px 8px; }
+  #landingView .f1-loader-box { width: min(230px, 86%); height: 158px; }
+  #landingView .f1-result-card { width: min(230px, 86%); }
+  #landingView .f1-demo-composer { margin: 0 8px 10px; padding: 6px 6px 6px 10px; gap: 5px; }
+  #landingView .f1-demo-chip { font-size: 0.66rem; padding: 3px 7px; }
+  #landingView .f1-demo-typed, #landingView .f1-demo-placeholder { font-size: 0.78rem; }
+  #landingView .f1-demo-send { width: 28px; height: 28px; font-size: 0.85rem; }
+
+  /* Team & Contact cards */
+  #landingView .landing-team-media { max-width: 136px; }
+  #landingView .landing-contact-form { padding: 16px 14px; border-radius: 16px; }
+  #landingView .landing-contact-value { font-size: 0.84rem; word-break: break-word; }
+  #landingView .landing-contact-icon { width: 38px; height: 38px; }
+
+  /* Chat Workspace Topbar — zero icon/title crushing */
+  .chat-topbar { min-height: 50px; padding: 6px 10px; gap: 6px; }
+  .topbar-left { min-width: 0; gap: 4px; }
+  #activeChatTitle {
+    font-size: 0.92rem;
+    max-width: 34vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .topbar-right { gap: 4px; flex-shrink: 0; }
+  .topbar-right .sb-icon-btn { width: 34px; height: 34px; }
+  .guest-timer-pill { font-size: 0.66rem; padding: 3px 7px; }
+  .topbar-signin-btn { padding: 6px 10px; font-size: 0.76rem; }
+
+  /* Composer & Pencil 1 Pro bar */
+  .composer-wrap { padding: 8px 10px max(10px, env(safe-area-inset-bottom)); }
+  .pencil-pro-bar { padding: 5px 8px; gap: 6px; -webkit-overflow-scrolling: touch; }
+  .pencil-pro-pill { font-size: 0.72rem; padding: 4px 9px; }
+
+  /* Settings & Usage compact fit */
+  .settings-sidebar { width: min(276px, 84vw); }
+  .usage-stats-row { gap: 6px; }
+  .usage-stat-pill { padding: 10px 8px; }
+  .usage-stat-pill strong { font-size: 1rem; }
+  .usage-card { padding: 13px 14px; }
+  .temp-chat-banner { padding: 7px 12px; font-size: 0.74rem; gap: 8px; }
+}
+
+@media (max-width: 360px) {
+  #authView { padding: 64px 10px 20px !important; }
+  #authView .back-home-btn { left: 10px; padding: 6px 10px; font-size: 0.74rem; }
+  #authView .skip-signin-btn { right: 10px; padding: 6px 10px; font-size: 0.74rem; }
+  #authView .auth-card { padding: 18px 12px !important; max-width: calc(100vw - 20px); }
+  #authView .auth-wordmark-text { font-size: 1.08rem; letter-spacing: 0.06em; }
+  #authView .auth-tagline-row .splash-tagline-text { font-size: 0.37rem; letter-spacing: 0.05em; }
+
+  #landingView .landing-wordmark { font-size: 1.18rem; letter-spacing: 0.06em; }
+  #landingView .landing-tagline .splash-tagline-text { font-size: 0.37rem; letter-spacing: 0.05em; }
+  .owner-stats-grid { grid-template-columns: 1fr; }
+}
