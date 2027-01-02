@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Michroma&family=Orbitron:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=73" />
+  <link rel="stylesheet" href="./style.css?v=74" />
 </head>
 <body>
   <!-- Smooth Startup Splash Screen -->
@@ -712,6 +712,20 @@
         <div class="drop-overlay-card">
           <strong>Drop image to analyze</strong>
           <span>Anipathi Lens will examine it for you</span>
+        </div>
+      </div>
+
+      <div id="ownerWelcomeBanner" class="owner-welcome-banner is-hidden" role="status">
+        <div class="owner-welcome-left">
+          <span class="owner-welcome-star" aria-hidden="true">★</span>
+          <div>
+            <strong id="ownerWelcomeTitle">Welcome back, Owner</strong>
+            <span>Unlimited access · Owner Console ready</span>
+          </div>
+        </div>
+        <div class="owner-welcome-actions">
+          <button id="ownerBannerConsoleBtn" type="button" class="owner-console-pill">Owner Console →</button>
+          <button id="ownerBannerCloseBtn" type="button" class="owner-banner-close" aria-label="Dismiss">×</button>
         </div>
       </div>
 
@@ -1938,7 +1952,24 @@
     </div>
   </dialog>
 
-  <script src="./app.js?v=61"></script>
+  <!-- First-Time Welcome to Anipathi Modal -->
+  <dialog id="welcomeModal" class="writing-modal limit-modal welcome-modal" aria-label="Welcome to Anipathi">
+    <div class="writing-card limit-modal-card welcome-modal-card">
+      <img src="./anipathi-favicon.png" alt="Anipathi AI" class="welcome-modal-logo" />
+      <h3>Welcome to Anipathi</h3>
+      <p class="limit-modal-desc">Your fast, private AI workspace by <strong>Atech Racers</strong> — ready for everyday creativity and learning.</p>
+      <div class="welcome-hints-row">
+        <span>✎ Create image</span>
+        <span>✦ Text</span>
+        <span>⟨/⟩ Write code</span>
+      </div>
+      <div class="limit-modal-actions">
+        <button id="welcomeStartBtn" type="button" class="wn-cta-btn welcome-start-btn">Get started →</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="./app.js?v=62"></script>
   <script>
     (function () {
       var TARGET_EMAIL = "atechracers@gmail.com";

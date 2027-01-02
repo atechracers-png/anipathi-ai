@@ -816,6 +816,7 @@ function enterWorkspace(user, options = {}) {
   renderHistory();
   renderMessages();
   checkServerHealth();
+  showWelcomeExperience(user);
 }
 
 async function logOut() {
@@ -2989,6 +2990,55 @@ async function loadOwnerStats() {
     if (imgsEl) imgsEl.textContent = String(data.imagesToday ?? 0);
     if (bkEl) bkEl.textContent = String(data.imageBackups ?? 0);
   } catch {}
+}
+
+document.getElementById('ownerBannerConsoleBtn')?.addEventListener('click', () => {
+  openSettingsPage('owner');
+});
+document.getElementById('ownerBannerCloseBtn')?.addEventListener('click', () => {
+  document.getElementById('ownerWelcomeBanner')?.classList.add('is-hidden');
+});
+
+const welcomeModal = document.getElementById('welcomeModal');
+const welcomeStartBtn = document.getElementById('welcomeStartBtn');
+if (welcomeStartBtn && welcomeModal) {
+  welcomeStartBtn.addEventListener('click', () => welcomeModal.close());
+}
+if (welcomeModal) {
+  welcomeModal.addEventListener('click', (e) => {
+    if (e.target === welcomeModal) welcomeModal.close();
+  });
+}
+
+let welcomeShownThisLoad = false;
+function showWelcomeExperience(user) {
+  if (!isSignedInUser(user) || welcomeShownThisLoad) return;
+  welcomeShownThisLoad = true;
+  const uidKey = String(user.uid || user.email || 'user').trim().toLowerCase();
+  const seenKey = `anipathi_seen_welcome::${uidKey}`;
+  const firstName = String(user.name || user.email || 'there').trim().split(/\s+/)[0];
+  const isOwner = isOwnerUser(user);
+
+  const ownerBanner = document.getElementById('ownerWelcomeBanner');
+  const ownerTitle = document.getElementById('ownerWelcomeTitle');
+  if (isOwner) {
+    if (ownerTitle) ownerTitle.textContent = `Welcome back, ${firstName}`;
+    if (ownerBanner) ownerBanner.classList.remove('is-hidden');
+    if (emptyGreeting) emptyGreeting.textContent = `Welcome back, ${firstName} ★`;
+  } else if (ownerBanner) {
+    ownerBanner.classList.add('is-hidden');
+  }
+
+  if (!localStorage.getItem(seenKey)) {
+    localStorage.setItem(seenKey, '1');
+    if (welcomeModal && typeof welcomeModal.showModal === 'function' && !welcomeModal.open) {
+      welcomeModal.showModal();
+    } else {
+      showToast('Welcome to Anipathi — Create image, text, write code!');
+    }
+  } else {
+    showToast(isOwner ? `★ Welcome back, ${firstName} (Owner Mode)` : `Welcome back, ${firstName}!`);
+  }
 }
 
 document.getElementById('ownerRefreshStatsBtn')?.addEventListener('click', () => {
