@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Michroma&family=Orbitron:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=71" />
+  <link rel="stylesheet" href="./style.css?v=73" />
 </head>
 <body>
   <!-- Smooth Startup Splash Screen -->
@@ -278,7 +278,7 @@
           </div>
           <div class="landing-info-card">
             <h3>🛡️ Built-In Safety Controls</h3>
-            <p>Enable <strong>Safe Mode</strong>, choose your age protection level, lock private chats with a <strong>PIN</strong>, and clear your chat history anytime in Settings.</p>
+            <p>Family-friendly by default with <strong>Safe Mode</strong>, PIN-locked private chats, and one-click history clearing anytime in Settings.</p>
           </div>
           <div class="landing-info-card">
             <h3>🧹 Zero Unneeded Permissions</h3>
@@ -722,63 +722,17 @@
 
       <div id="messagesList" class="messages-list">
         <div id="emptyState" class="empty-state">
-          <!-- Anipathi 2.0 Creation — Introducing Pencil 1 (3 Floating Image Boxes + Try) -->
+          <!-- Anipathi 2.2 Creation Pro — Introducing Pencil 1 (3 High-Quality Floating Images + Try, always visible) -->
           <div id="releasePill" class="pencil-intro">
-            <button id="dismissReleaseBtn" type="button" class="release-dismiss pencil-intro-dismiss" aria-label="Dismiss">×</button>
             <div class="pencil-float-row" aria-hidden="true">
-              <!-- Card 1: Sunset Mountains -->
               <div class="pencil-float-card pencil-float-card--1">
-                <svg viewBox="0 0 120 120" width="100%" height="100%">
-                  <defs>
-                    <linearGradient id="p1Sky" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stop-color="#FDE68A"/>
-                      <stop offset="55%" stop-color="#FB923C"/>
-                      <stop offset="100%" stop-color="#9A3412"/>
-                    </linearGradient>
-                  </defs>
-                  <rect width="120" height="120" fill="url(#p1Sky)"/>
-                  <circle cx="60" cy="48" r="18" fill="#FEF3C7"/>
-                  <path d="M0 92 L34 58 L64 86 L92 50 L120 82 L120 120 L0 120 Z" fill="#431407" opacity="0.88"/>
-                  <path d="M0 104 L42 74 L76 98 L120 72 L120 120 L0 120 Z" fill="#1C1917"/>
-                </svg>
+                <img src="./atech-racers/pencil-card-1.jpg" alt="Golden hour alpine lake" class="pencil-float-img" />
               </div>
-              <!-- Card 2: Futuristic Space Orb (center elevated) -->
               <div class="pencil-float-card pencil-float-card--2">
-                <svg viewBox="0 0 120 120" width="100%" height="100%">
-                  <defs>
-                    <linearGradient id="p2Bg" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0%" stop-color="#0F172A"/>
-                      <stop offset="55%" stop-color="#1E3A8A"/>
-                      <stop offset="100%" stop-color="#B8734F"/>
-                    </linearGradient>
-                    <radialGradient id="p2Orb" cx="38%" cy="32%" r="65%">
-                      <stop offset="0%" stop-color="#FEF3C7"/>
-                      <stop offset="50%" stop-color="#F59E0B"/>
-                      <stop offset="100%" stop-color="#7C2D12"/>
-                    </radialGradient>
-                  </defs>
-                  <rect width="120" height="120" fill="url(#p2Bg)"/>
-                  <circle cx="26" cy="24" r="1.6" fill="#fff" opacity="0.8"/>
-                  <circle cx="96" cy="20" r="1.8" fill="#fff" opacity="0.85"/>
-                  <circle cx="88" cy="86" r="1.3" fill="#fff" opacity="0.7"/>
-                  <circle cx="60" cy="60" r="24" fill="url(#p2Orb)"/>
-                  <ellipse cx="60" cy="62" rx="44" ry="11" fill="none" stroke="#FDE68A" stroke-width="3" transform="rotate(-18 60 62)" opacity="0.85"/>
-                </svg>
+                <img src="./atech-racers/f1-demo.jpg" alt="Red F1 car" class="pencil-float-img" />
               </div>
-              <!-- Card 3: Abstract Teal & Copper Waves -->
               <div class="pencil-float-card pencil-float-card--3">
-                <svg viewBox="0 0 120 120" width="100%" height="100%">
-                  <defs>
-                    <linearGradient id="p3Bg" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0%" stop-color="#134E4A"/>
-                      <stop offset="100%" stop-color="#0EA5E9"/>
-                    </linearGradient>
-                  </defs>
-                  <rect width="120" height="120" fill="url(#p3Bg)"/>
-                  <path d="M-10 74 Q30 34 64 68 T130 58 L130 125 L-10 125 Z" fill="#F7F5F1" opacity="0.22"/>
-                  <path d="M-10 92 Q36 58 72 90 T130 82 L130 125 L-10 125 Z" fill="#B8734F" opacity="0.9"/>
-                  <circle cx="86" cy="34" r="14" fill="#FDE68A" opacity="0.92"/>
-                </svg>
+                <img src="./atech-racers/pencil-card-2.jpg" alt="Glowing ringed planet" class="pencil-float-img" />
               </div>
             </div>
             <div class="pencil-intro-title">Introducing <strong>Pencil 1</strong></div>
@@ -1049,17 +1003,6 @@
 
         <div class="settings-row">
           <div>
-            <div class="s-row-title">Age</div>
-            <div class="s-row-desc">The age range used to apply account protections</div>
-          </div>
-          <select id="ageRangeSelect" class="s-select">
-            <option value="adult">Adult</option>
-            <option value="teen">Teen</option>
-          </select>
-        </div>
-
-        <div class="settings-row">
-          <div>
             <div class="s-row-title">Delete account</div>
             <div class="s-row-desc">Clear your local profile and sign out</div>
           </div>
@@ -1141,13 +1084,13 @@
           <label class="switch"><input id="studyHoursToggle" type="checkbox" /><span></span></label>
         </div>
 
-        <h3 class="settings-section-heading">Parental &amp; family safeguards</h3>
+        <h3 class="settings-section-heading">Always-safe experience</h3>
         <div class="pc-sub-card">
           <div class="pc-sub-card-head">
-            <strong>Built-in teen protection</strong>
-            <span class="update-log-badge">Active</span>
+            <strong>Family-friendly by default</strong>
+            <span class="update-log-badge">Always on</span>
           </div>
-          <p>Parents and teens can select <strong>Teen</strong> age protection in <strong>Account</strong>, lock private chats with a PIN, and turn on <strong>Quiet hours</strong> or <strong>Study hours</strong> anytime.</p>
+          <p>Anipathi is built for everyday learning, creativity, and normal conversations — keeping all responses respectful, helpful, and safe for everyone without any 18+ or adult content.</p>
         </div>
       </div>
 
@@ -1995,7 +1938,7 @@
     </div>
   </dialog>
 
-  <script src="./app.js?v=58"></script>
+  <script src="./app.js?v=59"></script>
   <script>
     (function () {
       var TARGET_EMAIL = "atechracers@gmail.com";
