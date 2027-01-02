@@ -6558,6 +6558,24 @@ a.landing-contact-value:hover {
   flex-wrap: wrap;
 }
 
+/* Clean black checkmark tick inside + menu when Web search is ON */
+.menu-check-tick {
+  margin-left: auto;
+  font-size: 0.95rem;
+  font-weight: 900;
+  color: #111111;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+html[data-theme="dark"] .menu-check-tick {
+  color: #F7F5F1;
+}
+
+.menu-check-tick.is-hidden {
+  display: none !important;
+}
+
 /* ---------- Owner Welcome Banner & First-Time Welcome Modal ---------- */
 .owner-welcome-banner.is-hidden,
 .temp-chat-banner.is-hidden {

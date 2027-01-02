@@ -848,11 +848,20 @@ function updateThinkingButton() {
 }
 
 function updateSearchButton() {
-  if (!searchToggleBtn || !menuSearchLabel) return;
-  searchToggleBtn.classList.toggle('is-hidden', !webSearchEnabled);
-  searchToggleBtn.classList.toggle('is-active', webSearchEnabled);
-  searchToggleBtn.setAttribute('aria-pressed', String(webSearchEnabled));
-  menuSearchLabel.textContent = webSearchEnabled ? 'Web search (On)' : 'Web search';
+  const tick = document.getElementById('menuSearchCheck');
+  if (tick) tick.classList.toggle('is-hidden', !webSearchEnabled);
+  if (menuSearchToggleBtn) {
+    menuSearchToggleBtn.classList.toggle('is-selected', webSearchEnabled);
+    menuSearchToggleBtn.setAttribute('aria-pressed', String(webSearchEnabled));
+  }
+  if (menuSearchLabel) {
+    menuSearchLabel.textContent = 'Web search';
+  }
+  if (searchToggleBtn) {
+    searchToggleBtn.classList.add('is-hidden');
+    searchToggleBtn.classList.toggle('is-active', webSearchEnabled);
+    searchToggleBtn.setAttribute('aria-pressed', String(webSearchEnabled));
+  }
 }
 
 function setAuthTab(mode) {

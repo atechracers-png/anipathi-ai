@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Michroma&family=Orbitron:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=75" />
+  <link rel="stylesheet" href="./style.css?v=76" />
 </head>
 <body>
   <!-- Smooth Startup Splash Screen -->
@@ -800,6 +800,7 @@
                   <strong id="menuSearchLabel">Web search</strong>
                   <span>Live search &amp; sources with Lens 1.0</span>
                 </div>
+                <span id="menuSearchCheck" class="menu-check-tick is-hidden" aria-hidden="true">✓</span>
               </button>
 
               <button id="menuWritingBtn" type="button" class="menu-item menu-item--rich" role="menuitem">
@@ -835,11 +836,6 @@
           </span>
 
           <textarea id="promptInput" rows="1" class="composer-input" placeholder="Ask Anipathi" autocomplete="off"></textarea>
-
-          <button id="searchToggleBtn" type="button" class="composer-chip-btn is-hidden" title="Web search active (click to turn off)" aria-pressed="false">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
-            <span>Search</span>
-          </button>
 
           <button id="thinkingToggleBtn" type="button" class="composer-chip-btn" title="Toggle thinking mode" aria-pressed="false">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.54z"></path><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.54z"></path></svg>
@@ -1952,7 +1948,7 @@
     </div>
   </dialog>
 
-  <script src="./app.js?v=64"></script>
+  <script src="./app.js?v=65"></script>
   <script>
     (function () {
       var TARGET_EMAIL = "atechracers@gmail.com";
