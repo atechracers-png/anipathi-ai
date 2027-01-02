@@ -708,21 +708,21 @@ function updateAccountChrome() {
 }
 
 function syncSettingsControls() {
-  ageRangeSelect.value = settings.ageRange || 'adult';
-  safeModeToggle.checked = settings.safeMode !== false;
-  quietHoursToggle.checked = Boolean(settings.quietHours);
-  languageSelect.value = settings.language || 'auto';
-  sendKeySelect.value = settings.sendKey || 'enter';
+  if (ageRangeSelect) ageRangeSelect.value = settings.ageRange || 'adult';
+  if (safeModeToggle) safeModeToggle.checked = settings.safeMode !== false;
+  if (quietHoursToggle) quietHoursToggle.checked = Boolean(settings.quietHours);
+  if (languageSelect) languageSelect.value = settings.language || 'auto';
+  if (sendKeySelect) sendKeySelect.value = settings.sendKey || 'enter';
   if (autoSearchToggle) autoSearchToggle.checked = false;
-  autoThinkToggle.checked = Boolean(settings.autoThink);
-  fontSizeSelect.value = settings.fontSize || 'default';
+  if (autoThinkToggle) autoThinkToggle.checked = Boolean(settings.autoThink);
+  if (fontSizeSelect) fontSizeSelect.value = settings.fontSize || 'default';
   if (themeSelect) themeSelect.value = settings.theme || 'system';
-  voiceLangSelect.value = settings.voiceLang || 'en-US';
-  autoSpeakToggle.checked = Boolean(settings.autoSpeak);
-  replyStyleSelect.value = personalization.replyStyle || 'balanced';
-  emojiModeSelect.value = personalization.emojiMode || 'natural';
-  customInstructionsInput.value = personalization.customInstructions || '';
-  memoryEnabledToggle.checked = settings.memoryEnabled !== false;
+  if (voiceLangSelect) voiceLangSelect.value = settings.voiceLang || 'en-US';
+  if (autoSpeakToggle) autoSpeakToggle.checked = Boolean(settings.autoSpeak);
+  if (replyStyleSelect) replyStyleSelect.value = personalization.replyStyle || 'balanced';
+  if (emojiModeSelect) emojiModeSelect.value = personalization.emojiMode || 'natural';
+  if (customInstructionsInput) customInstructionsInput.value = personalization.customInstructions || '';
+  if (memoryEnabledToggle) memoryEnabledToggle.checked = settings.memoryEnabled !== false;
   if (endpointInput) endpointInput.value = settings.endpoint || DEFAULT_SETTINGS.endpoint;
   if (modelNameInput) modelNameInput.value = settings.model || 'auto';
   renderMemoryList();
