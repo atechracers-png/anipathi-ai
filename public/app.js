@@ -2426,7 +2426,7 @@ setPinBtn.addEventListener('click', () => {
   saveJSON(STORAGE_KEYS.settings, settings);
   showToast(settings.accountPin ? 'Account PIN saved' : 'Account PIN removed');
 });
-safeModeToggle.addEventListener('change', () => { settings.safeMode = safeModeToggle.checked; saveJSON(STORAGE_KEYS.settings, settings); });
+if (safeModeToggle) safeModeToggle.addEventListener('change', () => { settings.safeMode = safeModeToggle.checked; saveJSON(STORAGE_KEYS.settings, settings); });
 quietHoursToggle.addEventListener('change', () => { settings.quietHours = quietHoursToggle.checked; saveJSON(STORAGE_KEYS.settings, settings); });
 languageSelect.addEventListener('change', () => { settings.language = languageSelect.value; saveJSON(STORAGE_KEYS.settings, settings); showToast('Language updated'); });
 sendKeySelect.addEventListener('change', () => { settings.sendKey = sendKeySelect.value; saveJSON(STORAGE_KEYS.settings, settings); });
@@ -3029,15 +3029,32 @@ function showWelcomeExperience(user) {
     ownerBanner.classList.add('is-hidden');
   }
 
-  if (!localStorage.getItem(seenKey)) {
+  const isNewUser = !localStorage.getItem(seenKey);
+  if (isNewUser) {
     localStorage.setItem(seenKey, '1');
-    if (welcomeModal && typeof welcomeModal.showModal === 'function' && !welcomeModal.open) {
-      welcomeModal.showModal();
+  }
+
+  // Show centered Welcome / Welcome back popup dead-center on screen
+  if (welcomeModal && typeof welcomeModal.showModal === 'function') {
+    const titleEl = welcomeModal.querySelector('h3');
+    const descEl = welcomeModal.querySelector('.limit-modal-desc');
+    const hintsEl = welcomeModal.querySelector('.welcome-hints-row');
+    if (isNewUser) {
+      if (titleEl) titleEl.textContent = 'Welcome to Anipathi';
+      if (descEl) descEl.innerHTML = 'Your fast, private AI workspace by <strong>Atech Racers</strong> — ready for everyday creativity and learning.';
+      if (hintsEl) hintsEl.classList.remove('is-hidden');
     } else {
-      showToast('Welcome to Anipathi — Create image, text, write code!');
+      if (titleEl) titleEl.textContent = isOwner ? `★ Welcome back, ${firstName}` : `Welcome back, ${firstName}`;
+      if (descEl) descEl.textContent = isOwner
+        ? 'Owner Mode is active — you have unlimited access and full Owner Console controls.'
+        : 'Great to see you again! Pick up where you left off or start something new.';
+      if (hintsEl) hintsEl.classList.add('is-hidden');
     }
+    if (!welcomeModal.open) welcomeModal.showModal();
   } else {
-    showToast(isOwner ? `★ Welcome back, ${firstName} (Owner Mode)` : `Welcome back, ${firstName}!`);
+    showToast(isNewUser
+      ? 'Welcome to Anipathi — Create image, text, write code!'
+      : (isOwner ? `★ Welcome back, ${firstName} (Owner Mode)` : `Welcome back, ${firstName}!`));
   }
 }
 

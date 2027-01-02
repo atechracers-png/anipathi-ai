@@ -5167,6 +5167,28 @@ button.pc-approach-card:hover {
   .owner-stats-grid { grid-template-columns: 1fr 1fr; }
 }
 
+/* Center Limit Reached & Welcome Back modals dead-center on screen */
+dialog.limit-modal,
+dialog.welcome-modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  max-width: min(420px, calc(100vw - 28px));
+  width: 100%;
+  height: fit-content;
+  max-height: calc(100dvh - 32px);
+  overflow: visible;
+}
+
+dialog.limit-modal::backdrop,
+dialog.welcome-modal::backdrop {
+  background: rgba(16, 14, 12, 0.48);
+  backdrop-filter: blur(5px);
+}
+
 /* ---------- Strict Limit Reached Modal ---------- */
 .limit-modal-card {
   max-width: 400px;
@@ -6537,6 +6559,11 @@ a.landing-contact-value:hover {
 }
 
 /* ---------- Owner Welcome Banner & First-Time Welcome Modal ---------- */
+.owner-welcome-banner.is-hidden,
+.temp-chat-banner.is-hidden {
+  display: none !important;
+}
+
 .owner-welcome-banner {
   display: flex;
   align-items: center;
@@ -6656,7 +6683,12 @@ a.landing-contact-value:hover {
 }
 
 @media (max-width: 480px) {
-  .owner-welcome-banner { padding: 8px 12px; gap: 8px; }
+  .owner-welcome-banner.is-hidden,
+.temp-chat-banner.is-hidden {
+  display: none !important;
+}
+
+.owner-welcome-banner { padding: 8px 12px; gap: 8px; }
   .owner-welcome-left span { display: none; }
   .owner-console-pill { padding: 4px 10px; font-size: 0.7rem; }
 }
