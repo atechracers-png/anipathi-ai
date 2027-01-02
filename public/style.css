@@ -6529,6 +6529,42 @@ a.landing-contact-value:hover {
   flex-wrap: wrap;
 }
 
+/* ---------- Temporary / Incognito Chat Button & Banner ---------- */
+.temp-chat-btn.is-active {
+  color: var(--copper-dark, #9A5C3C);
+  background: rgba(184, 115, 79, 0.16);
+}
+
+.temp-chat-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 16px;
+  background: rgba(184, 115, 79, 0.1);
+  border-bottom: 1px solid rgba(184, 115, 79, 0.25);
+  font-size: 0.8rem;
+  color: var(--charcoal, #252525);
+  flex-shrink: 0;
+}
+
+.temp-chat-exit {
+  border: 1px solid rgba(184, 115, 79, 0.35);
+  background: var(--surface, #FFFDF9);
+  color: var(--copper-dark, #9A5C3C);
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.temp-chat-exit:hover {
+  background: var(--copper, #B8734F);
+  color: #fff;
+}
+
 /* Faded/locked Send & Pencil 1 button states when usage limit is full */
 .send-btn.is-limit-locked,
 .pencil-try-btn.is-limit-locked {
@@ -6736,5 +6772,299 @@ body {
   .limit-modal-actions .pill-btn,
   .limit-modal-actions .wn-cta-btn {
     width: 100%;
+  }
+}
+
+/* ============================================================================
+   ALWAYS-LIGHT BRAND LOCK: Splash, Home/Landing, and Sign-In/Sign-Up NEVER
+   switch to Dark Mode (only Workspace & Settings follow the user's theme).
+   ============================================================================ */
+#splashScreen,
+#landingView,
+#authView {
+  --pearl: #F7F5F1;
+  --surface: #FFFDF9;
+  --black: #111111;
+  --charcoal: #252525;
+  --charcoal-soft: #5A5752;
+  --muted: #6B655D;
+  --border: #DFD8CE;
+  --copper: #B8734F;
+  --copper-dark: #9A5C3C;
+  --copper-soft: rgba(184, 115, 79, 0.14);
+  color: #252525;
+  color-scheme: light;
+}
+
+#splashScreen {
+  background: #F7F5F1 !important;
+}
+
+#splashScreen .splash-logo-img,
+#landingView .landing-hero-logo,
+#landingView .landing-brand-logo,
+#authView .auth-brand-logo {
+  background: transparent !important;
+  mix-blend-mode: multiply;
+}
+
+#splashScreen .splash-wordmark-text,
+#landingView .splash-wordmark-text,
+#authView .splash-wordmark-text {
+  color: #111111 !important;
+}
+
+#splashScreen .splash-tagline-text,
+#landingView .splash-tagline-text,
+#authView .splash-tagline-text {
+  color: #252525 !important;
+}
+
+#landingView {
+  background: #F7F5F1 !important;
+}
+
+#landingView .landing-topbar {
+  background: rgba(247, 245, 241, 0.94) !important;
+  border-bottom: 1px solid rgba(37, 37, 37, 0.08) !important;
+}
+
+#landingView .landing-brand,
+#landingView .landing-nav-link {
+  color: #252525 !important;
+}
+
+#landingView .landing-section,
+#landingView .landing-section--privacy,
+#landingView .landing-section--contact,
+#landingView .landing-footer {
+  background: #FFFDF9 !important;
+  color: #252525 !important;
+}
+
+#landingView .landing-section--alt,
+#landingView .landing-section--wn,
+#landingView .landing-section--apps {
+  background: #F7F5F1 !important;
+  color: #252525 !important;
+}
+
+#landingView .landing-section-title,
+#landingView .landing-info-card h3,
+#landingView .wn-card h3,
+#landingView .apps-soon-card strong,
+#landingView .help-article summary,
+#landingView .help-support-copy strong {
+  color: #111111 !important;
+}
+
+#landingView .landing-desc,
+#landingView .landing-section-text,
+#landingView .landing-info-card p,
+#landingView .wn-card p,
+#landingView .help-article-body,
+#landingView .help-support-copy,
+#landingView .landing-team-desc,
+#landingView .landing-contact-info-desc,
+#landingView .landing-contact-value {
+  color: #5A5752 !important;
+}
+
+#landingView .landing-pills span {
+  background: #FFFFFF !important;
+  color: #252525 !important;
+  border-color: #DFD8CE !important;
+}
+
+#landingView .help-article,
+#landingView .wn-card,
+#landingView .apps-soon-card,
+#landingView .f1-demo-shell,
+#landingView .f1-demo-stage {
+  background: #FFFDF9 !important;
+  color: #252525 !important;
+  border-color: #DFD8CE !important;
+}
+
+#landingView .help-support-cta {
+  background: linear-gradient(135deg, #FFFDF9 0%, #F7EFE7 100%) !important;
+  border: 1px solid rgba(184, 115, 79, 0.34) !important;
+}
+
+#landingView .help-inline-link {
+  color: #9A5C3C !important;
+}
+
+#landingView .f1-demo-topbar,
+#landingView .f1-demo-composer,
+#landingView .landing-info-card,
+#landingView .landing-team-card,
+#landingView .landing-contact-form {
+  background: #F7F5F1 !important;
+  color: #252525 !important;
+  border-color: #DFD8CE !important;
+}
+
+#landingView .f1-demo-brand,
+#landingView .f1-demo-typed,
+#landingView .f1-demo-plus,
+#landingView .landing-field label,
+#landingView .landing-contact-label {
+  color: #111111 !important;
+}
+
+#landingView .landing-field input,
+#landingView .landing-field textarea {
+  background: #FFFDF9 !important;
+  color: #111111 !important;
+  border-color: #DFD8CE !important;
+}
+
+/* Always-light Sign-In / Sign-Up screen & crisp mobile fit (no right-edge clipping!) */
+#authView {
+  background: #F7F5F1 !important;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+
+#authView .back-home-btn,
+#authView .skip-signin-btn {
+  background: rgba(255, 253, 249, 0.96) !important;
+  color: #252525 !important;
+  border: 1px solid #DFD8CE !important;
+}
+
+#authView .auth-card {
+  background: #FFFDF9 !important;
+  color: #252525 !important;
+  border: 1px solid #DFD8CE !important;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: min(460px, calc(100vw - 24px));
+  min-width: 0;
+  margin-left: auto;
+  margin-right: auto;
+  overflow: hidden;
+}
+
+#authView .last-account-card {
+  background: #F7F5F1 !important;
+  border: 1px solid #DFD8CE !important;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+#authView .last-account-btn {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  color: #252525 !important;
+}
+
+#authView .last-account-meta {
+  min-width: 0;
+  overflow: hidden;
+}
+
+#authView .last-account-meta strong,
+#authView .last-account-meta span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#authView .last-account-meta strong {
+  color: #111111 !important;
+}
+
+#authView .last-account-meta span {
+  color: #5A5752 !important;
+}
+
+#authView .last-account-forget {
+  flex-shrink: 0;
+  color: #5A5752 !important;
+}
+
+#authView .auth-toggle {
+  background: rgba(37, 37, 37, 0.06) !important;
+}
+
+#authView .auth-tab {
+  color: #5A5752 !important;
+}
+
+#authView .auth-tab.is-active {
+  background: #FFFDF9 !important;
+  color: #111111 !important;
+}
+
+#authView .pill-input {
+  background: #F7F5F1 !important;
+  color: #111111 !important;
+  border: 1px solid #DFD8CE !important;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+#authView .pill-input::placeholder {
+  color: #7A756D !important;
+}
+
+#authView .pill-btn--ghost {
+  background: #FFFDF9 !important;
+  color: #252525 !important;
+  border: 1px solid #DFD8CE !important;
+}
+
+#authView .auth-divider span {
+  color: #6B655D !important;
+}
+
+#authView .auth-divider::before,
+#authView .auth-divider::after {
+  background: #DFD8CE !important;
+}
+
+@media (max-width: 720px) {
+  #authView {
+    padding: 68px 12px 24px !important;
+    align-items: flex-start;
+    justify-content: center;
+  }
+
+  #authView .auth-card {
+    padding: 22px 16px !important;
+    border-radius: 20px;
+  }
+
+  #authView .pill-btn {
+    padding: 12px 14px;
+    font-size: 0.92rem;
+    white-space: normal;
+    line-height: 1.25;
+  }
+
+  #authView .auth-wordmark-text {
+    font-size: clamp(1.1rem, 5.2vw, 1.48rem);
+    letter-spacing: 0.08em;
+  }
+
+  #authView .auth-tagline-row {
+    width: 100%;
+    max-width: 100%;
+    gap: 5px;
+  }
+
+  #authView .auth-tagline-row .splash-tagline-text {
+    font-size: clamp(0.38rem, 1.85vw, 0.48rem);
+    letter-spacing: 0.07em;
   }
 }
